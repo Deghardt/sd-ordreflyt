@@ -121,10 +121,12 @@ textarea.inp{resize:vertical;}
   <nav class="nav">
     <button class="nav-btn active" data-nav="capture">Ny ordre</button>
     <button class="nav-btn" data-nav="list" id="nav-list">Ordrer (0)</button>
+    <button class="nav-btn" data-nav="pagaende" id="nav-pag">Pågående</button>
     <button class="nav-btn" data-nav="dagsorden">Dagsorden</button>
     <button class="nav-btn" data-nav="kunder">Kunder</button>
   </nav>
   <div id="err-bar" class="err-bar" style="display:none;"></div>
+  <div id="fri-backup" style="display:none;"></div>
 
   <div id="screen-capture" class="screen active">
     <div class="page">
@@ -157,12 +159,13 @@ textarea.inp{resize:vertical;}
       </div>
       <div id="storage-meter" style="font-size:12px;color:#6B746E;margin:-4px 0 2px 2px;"></div>
       <div id="api-meter" style="font-size:12px;color:#6B746E;margin:0 0 12px 2px;"></div>
-      <input class="inp" id="search-inp" placeholder="Søk: tannlege, pasientnr., arbeid ..." style="margin-bottom:16px;">
+      <input class="inp" id="search-inp" placeholder="Søk: pasientnr. · initialer + kunde · arbeid" autocomplete="off" autocorrect="off" autocapitalize="off" style="margin-bottom:16px;">
       <div id="backup-reminder" style="display:none;"></div>
       <div id="status-filter" style="display:flex;gap:7px;flex-wrap:wrap;margin-bottom:14px;"></div>
       <div id="orders-list"></div>
     </div>
   </div>
+  <div id="screen-pagaende" class="screen"><div class="page" id="pag-page"></div></div>
   <div id="screen-dagsorden" class="screen"></div>
   <div id="screen-kunder" class="screen"><div class="page"><div id="kunder-page"></div></div></div>
   <div id="screen-detail" class="screen"><div class="page" id="detail-page"></div></div>
@@ -198,7 +201,7 @@ textarea.inp{resize:vertical;}
   <div class="sheet-body">
     <div class="disp" id="export-title" style="font-weight:700;color:#0E2342;margin-bottom:4px;">Sikkerhetskopi</div>
     <p id="export-hint" style="font-size:12px;color:#6B746E;margin-bottom:12px;">Inkluderer ordrer og bilder av seddlene. Last ned filen og lagre den i Filer, iCloud eller Dropbox. Da kan alt hentes inn igjen senere.</p>
-    <button class="btn btn-teal" id="export-download" style="width:100%;padding:14px 0;font-size:15px;font-weight:600;margin-bottom:10px;">&#8595; Last ned sikkerhetskopi-fil</button>
+    <button class="btn btn-teal" id="export-download" style="width:100%;padding:14px 0;font-size:15px;font-weight:600;margin-bottom:10px;">&#8595; Lagre sikkerhetskopi (Filer / iCloud)</button>
     <details style="margin-bottom:10px;"><summary style="font-size:13px;color:#6B746E;cursor:pointer;">Eller kopier som tekst</summary>
     <textarea id="export-text" readonly style="width:100%;box-sizing:border-box;font-family:monospace;font-size:11px;padding:10px;border-radius:8px;border:1px solid #DCD8CC;resize:none;background:#F8F8F8;min-height:140px;margin-top:8px;"></textarea>
     <button class="btn btn-ghost" id="export-copy" style="width:100%;padding:10px 0;font-size:14px;margin-top:8px;">Kopier til utklippstavle</button>
@@ -231,7 +234,8 @@ var PMKEY="sd-prodmeta-v1",CATVKEY="sd-catalog-ver";
 var KATEGORIER=[
   {id:"krone",navn:"Krone",dims:["Type","Tillegg"],farge:true},
   {id:"bro",navn:"Bro",dims:["Type","Tillegg"],farge:true},
-  {id:"implantat",navn:"Implantat",dims:["Konstruksjon","Materiale","Feste"],farge:true},
+  {id:"implkrone",navn:"Implantatkrone",dims:["Materiale","Feste"],farge:true},
+  {id:"implbro",navn:"Implantatbro",dims:["Materiale","Feste"],farge:true},
   {id:"skinne",navn:"Skinne",dims:["Type","Tillegg"]},
   {id:"protese",navn:"Protese",dims:["Type","Immediat"],farge:true},
   {id:"reparasjon",navn:"Reparasjon",dims:["Type"]},
@@ -258,18 +262,18 @@ var PROD_SEED=[
   ["PMMA-bro {x}","bro",["PMMA","–"]],
   ["Bro {x}","bro",["Materiale uklart","–"]],
   ["Skjelettprøve {x}","bro",["Skjelettprøve"],{rolle:"tillegg"}],
-  ["Implantatkrone {x} – zirkonia fullanatomisk på ind. abutment","implantat",["Implantatkrone","Zirkonia fullanatomisk","Ind. abutment"]],
-  ["Implantatkrone {x} – zirkonia fullanatomisk på variobase","implantat",["Implantatkrone","Zirkonia fullanatomisk","Variobase"]],
-  ["Implantatkrone {x} – zirkonia sjiktet på ind. abutment","implantat",["Implantatkrone","Zirkonia sjiktet","Ind. abutment"]],
-  ["Implantatkrone {x} – zirkonia sjiktet på variobase","implantat",["Implantatkrone","Zirkonia sjiktet","Variobase"]],
-  ["Implantatkrone {x} – CoCr sjiktet på ind. abutment","implantat",["Implantatkrone","CoCr sjiktet","Ind. abutment"]],
-  ["Midlertidig PMMA-krone {x} på midlertidig abutment","implantat",["Implantatkrone","Midlertidig PMMA","Midlertidig abutment"]],
-  ["Implantatbro {x} – zirkonia fullanatomisk på ind. abutment","implantat",["Implantatbro","Zirkonia fullanatomisk","Ind. abutment"]],
-  ["Implantatbro {x} – zirkonia fullanatomisk på variobase","implantat",["Implantatbro","Zirkonia fullanatomisk","Variobase"]],
-  ["Implantatbro {x} – zirkonia sjiktet på ind. abutment","implantat",["Implantatbro","Zirkonia sjiktet","Ind. abutment"]],
-  ["Implantatbro {x} – zirkonia sjiktet på variobase","implantat",["Implantatbro","Zirkonia sjiktet","Variobase"]],
-  ["Implantatbro {x} – CoCr sjiktet på ind. abutment","implantat",["Implantatbro","CoCr sjiktet","Ind. abutment"]],
-  ["Midlertidig PMMA-bro {x} på midlertidig abutment","implantat",["Implantatbro","Midlertidig PMMA","Midlertidig abutment"]],
+  ["Implantatkrone {x} – zirkonia fullanatomisk på ind. abutment","implkrone",["Zirkonia fullanatomisk","Ind. abutment"]],
+  ["Implantatkrone {x} – zirkonia fullanatomisk på variobase","implkrone",["Zirkonia fullanatomisk","Variobase"]],
+  ["Implantatkrone {x} – zirkonia sjiktet på ind. abutment","implkrone",["Zirkonia sjiktet","Ind. abutment"]],
+  ["Implantatkrone {x} – zirkonia sjiktet på variobase","implkrone",["Zirkonia sjiktet","Variobase"]],
+  ["Implantatkrone {x} – CoCr sjiktet på ind. abutment","implkrone",["CoCr sjiktet","Ind. abutment"]],
+  ["Midlertidig PMMA-krone {x} på midlertidig abutment","implkrone",["Midlertidig PMMA","Midlertidig abutment"]],
+  ["Implantatbro {x} – zirkonia fullanatomisk på ind. abutment","implbro",["Zirkonia fullanatomisk","Ind. abutment"]],
+  ["Implantatbro {x} – zirkonia fullanatomisk på variobase","implbro",["Zirkonia fullanatomisk","Variobase"]],
+  ["Implantatbro {x} – zirkonia sjiktet på ind. abutment","implbro",["Zirkonia sjiktet","Ind. abutment"]],
+  ["Implantatbro {x} – zirkonia sjiktet på variobase","implbro",["Zirkonia sjiktet","Variobase"]],
+  ["Implantatbro {x} – CoCr sjiktet på ind. abutment","implbro",["CoCr sjiktet","Ind. abutment"]],
+  ["Midlertidig PMMA-bro {x} på midlertidig abutment","implbro",["Midlertidig PMMA","Midlertidig abutment"]],
   ["Hard bittskinne {y}","skinne",["Hard","–"],{enKjeve:true}],
   ["Hard bittskinne {y}, modellfri","skinne",["Hard","Modellfri"],{enKjeve:true}],
   ["Myk bittskinne {y}","skinne",["Myk","–"],{enKjeve:true}],
@@ -339,7 +343,7 @@ var STEP_SEED={
 };
 function guessKat(t){
   var s=(t||"").toLowerCase();
-  if(/implant/.test(s))return "implantat";
+  if(/implant/.test(s))return /bro/.test(s)?"implbro":"implkrone";
   if(/skinne|tannbeskytter/.test(s))return "skinne";
   if(/rebaser|reparasjon|utvidelse/.test(s))return "reparasjon";
   if(/protese|skjelett|helsett|hybrid|\bho\b|\bhu\b|\bpo\b|\bpu\b|avtrykkskje|bittvoll|oppstilling/.test(s))return "protese";
@@ -391,6 +395,14 @@ function migrateCatalogV2(){
     FESTE_V3.forEach(function(t){var e=WORKSTEPS[t];if(t!=="Plasseringsavtrykk {y}"&&e&&JSON.stringify(e.steps)===JSON.stringify(["Innsetting matrise"])){e.steps=KOMBI_STEPS.slice();changedWs=true;}});
     ST_set(CATVKEY,"4");
   }
+  if(ver<5){
+    // v5 (des. 2026): «Implantat» deles i to hovedkategorier – Implantatkrone og Implantatbro (første valg «Konstruksjon» faller bort)
+    Object.keys(PRODMETA).forEach(function(t){var m=PRODMETA[t];if(!m||m.kat!=="implantat")return;
+      var v=(m.valg||[]).slice(),bro=v[0]==="Implantatbro"||(!/^Implantatkrone$/.test(v[0]||"")&&/bro/i.test(t));
+      if(/^Implantat(krone|bro)$/.test(v[0]||""))v=v.slice(1);
+      m.kat=bro?"implbro":"implkrone";m.valg=v;});
+    ST_set(CATVKEY,"5");
+  }
   catalog.forEach(function(t,i){ if(!PRODMETA[t])PRODMETA[t]=seedMetaFor(t,i); });
   if(changedCat)saveCatalog();
   if(changedWs)saveWorkSteps();
@@ -428,7 +440,7 @@ var DENTISTS=[
   {full:"Eugen Treimo",     variants:["Eugen","Treimo","E.Treimo","Eugen T"]},
   {full:"Ingebjørg Lunde",         variants:["Ingebjørg","Lunde","I.Lunde","Ingebjørg L"]},
   {full:"Andrea M. Andersen",       variants:["Andrea","Andersen","Andrea M","A.Andersen","Andrea Andersen"]},
-  {full:"Sondre Ådalen",            variants:["Sondre","Ådalen","S.Ådalen"]},
+  {full:"Sondre Ådalen",            variants:["Sondre","Ådalen","S.Ådalen","Adalen"]},
   {full:"Harald Prestegaard",       variants:["Harald","Prestegaard","H.Prestegaard"]},
   {full:"Anne-Sophie Indrevær",     variants:["Anne-Sophie","AnneSophie","Indrevær","A.Indrevær","Anne Sophie"]},
   {full:"Tore A. Indrevær",         variants:["Tore","Tore A","T.Indrevær","Tore Indrevær"]},
@@ -445,7 +457,7 @@ var DENTISTS=[
   {full:"Arash Darisiro",           variants:["Arash","Darisiro","A.Darisiro"]},
   {full:"Marianne Hannås",          variants:["Marianne","Hannås","M.Hannås"]},
   {full:"Veslemøy Gunheim-Hatland", variants:["Veslemøy","Gunheim","Hatland","V.Gunheim"]},
-  {full:"Mari Bones",               variants:["Mari","M.Bones","Mari B"]},
+  {full:"Mari Bones",               variants:["M.Bones","Mari B","Bones"]},
   {full:"Agnieszka Aleksandra Nordhagen", variants:["Agnieszka","Nordhagen","A.Nordhagen","Agnieszka N"]},
   {full:"Usman Albekov",            variants:["Usman","Albekov","U.Albekov"]},
   {full:"Stig Anders Aarø",         variants:["Stig","Aarø","S.Aarø","Stig A","Stig Anders"]},
@@ -455,21 +467,17 @@ var DENTISTS=[
   {full:"Vu Hao Tran",              variants:["Vu","Tran","Vu Hao","V.Tran","Hao Tran"]},
   {full:"Andreas Walstad",          variants:["Andreas","Walstad"]},
   {full:"Annie Munezero",           variants:["Annie","Munezero"]},
-  {full:"Mazi Zoraghchi",           variants:["Mazi","Zoraghchi"]},
-  {full:"Sondre Ådalen",             variants:["Sondre","Ådalen","Adalen"]},
-  {full:"Usman Albekov",            variants:["Usman","Albekov"]},
-  {full:"Ingvild Hurthi",           variants:["Ingvild","Hurthi"]},
   {full:"Ahmed M. Esam",            variants:["Ahmed","Esam","A.Esam","Ahmed M"]},
   {full:"Svein Grinnbo",            variants:["Svein","Grinnbo","S.Grinnbo"]},
   {full:"Vallezona Xhaferi",        variants:["Vallezona","Xhaferi","V.Xhaferi"], role:"Tannpleier"},
   {full:"Karianne Borgmo",          variants:["Karianne","K.Borgmo","Karianne B"]},
-  {full:"Christine Holmen",         variants:["Holmen","C.Holmen","Christine H"]},
-  {full:"Mari Slette",              variants:["Slette","M.Slette","Mari S"]},
+  {full:"Christine Holmen",         variants:["Christine","Holmen","C.Holmen","Christine H"]},  // «Christine» (med e) = Holmen; Christin (uten e) = Borgmo
+  {full:"Mari Slette",              variants:["Mari","Slette","M.Slette","Mari S"]},  // «Mari» alene = Mari Slette (Mari Bones står vanligvis med fullt navn)
   {full:"Martine Bachke",           variants:["Martine","Bachke","M.Bachke","Martine B"]},
   {full:"Hassan Tariq",             variants:["Hassan","Tariq","H.Tariq","Hassan T"]}
 ];
 // Ambiguous names – multiple dentists could match
-var AMBIG_NAMES=["Christine","Lars","Borgmo"];  // Lars could be ambiguous in future
+var AMBIG_NAMES=["Lars","Borgmo"];  // Lars could be ambiguous in future
 
 // Dentist-specific work rules (CRM building block)
 // When a dentist is resolved and a work matches, override/adjust the template
@@ -569,7 +577,6 @@ var DCLINIC={
   "Eugen Treimo":             "Oris Dental avd. Hvaler",
   "Nanna K. Signebøen":       "Sarpsborg tannklinikk",
   "Andreas Walstad":          "Sarpsborg tannklinikk avd. Tune",
-  "Sondre Ådalen":            "Oris Dental avd. Sarpsborg",
   "Svein Grinnbo":           "Tannfeen avd. Sarpsborg",
   "Louise Roslin":            "Sarpsborg tannklinikk",
   "Christine Holmen":         "Sarpsborg tannklinikk avd. Tune",
@@ -636,12 +643,28 @@ function loadDentistRegistry(){
   if(saved){ try{ var arr=JSON.parse(saved); if(Array.isArray(arr)&&arr.length){
     // Merge in defaults added by app updates: new dentists are appended,
     // and a default FIXED clinic fills entries the user never assigned (clinicMode none).
-    var have={}; arr.forEach(function(e){ have[(e.full||"").toLowerCase()]=e; });
+    // Doble oppføringer (samme fulle navn) slås sammen – de gjorde at f.eks. «Sondre Ådalen» ble meldt som uklar
+    var have={},dd=[],dup=false; arr.forEach(function(e){ var k=(e.full||"").toLowerCase(); var ex0=have[k];
+      if(!ex0){have[k]=e;dd.push(e);return;} dup=true;
+      (e.variants||[]).forEach(function(v){ if((ex0.variants||[]).map(function(x){return String(x).toLowerCase();}).indexOf(String(v).toLowerCase())<0)(ex0.variants=ex0.variants||[]).push(v); });
+      if(ex0.clinicMode==="none"&&e.clinicMode&&e.clinicMode!=="none"){ex0.clinicMode=e.clinicMode;ex0.clinic=e.clinic;ex0.clinics=e.clinics;ex0.hints=e.hints;} });
+    arr=dd;
+    // Engangs (des. 2026): «Mari» alene betyr Mari Slette, ikke Mari Bones
+    if(ST_get("sd-dreg-mari")!=="1"){ var mb=have["mari bones"],ms=have["mari slette"];
+      if(mb)mb.variants=(mb.variants||[]).filter(function(v){return String(v).toLowerCase()!=="mari";});
+      if(ms&&(ms.variants||[]).map(function(v){return String(v).toLowerCase();}).indexOf("mari")<0)(ms.variants=ms.variants||[]).unshift("Mari");
+      if(mb&&(mb.variants||[]).map(function(v){return String(v).toLowerCase();}).indexOf("bones")<0)mb.variants.push("Bones");
+      ST_set("sd-dreg-mari","1"); dup=true; }
+    // Engangs: «Christine» alene = Christine Holmen
+    if(ST_get("sd-dreg-christine")!=="1"){ var ch=have["christine holmen"];
+      if(ch&&(ch.variants||[]).map(function(v){return String(v).toLowerCase();}).indexOf("christine")<0)(ch.variants=ch.variants||[]).unshift("Christine");
+      ST_set("sd-dreg-christine","1"); dup=true; }
     seedDentistRegistry().forEach(function(d){
       var ex=have[(d.full||"").toLowerCase()];
-      if(!ex){ arr.push(d); }
+      if(!ex){ arr.push(d); have[(d.full||"").toLowerCase()]=d; if(d.full==="Mari Slette"&&have["mari bones"])have["mari bones"].variants=(have["mari bones"].variants||[]).filter(function(v){return String(v).toLowerCase()!=="mari";}); }
       else if(ex.clinicMode==="none"&&d.clinicMode==="fixed"&&d.clinic){ ex.clinicMode="fixed"; ex.clinic=d.clinic; }
     });
+    if(dup){ try{ localStorage.setItem(DKEY,JSON.stringify(arr)); }catch(e){} }
     return arr;
   } }catch(e){} }
   return seedDentistRegistry();
@@ -814,23 +837,33 @@ function apptDays(a,b){return Math.round((new Date(a+"T12:00:00")-new Date(b+"T1
 function yearSuspect(o,a){return !!(a&&a.date&&!a.asap&&o.receivedDate&&apptDays(a.date,o.receivedDate)<-14&&apptDays(today(),o.receivedDate)<=60);}
 // Neste åpne termin: første med dato i dag eller senere, ellers første uten dato.
 function nextAppt(o){var a=o.appointments||[];
+  a=a.filter(function(x){return !x.levert;}); // levert = ferdig med det trinnet
   var d=a.filter(function(x){return x.date&&!x.asap&&x.date>=today();}).sort(function(p,q){return p.date.localeCompare(q.date)||(p.time||"").localeCompare(q.time||"");});
   if(d.length)return d[0];return a.filter(function(x){return !x.date&&!x.asap;})[0]||null;}
 function isStaged(o){return (o.appointments||[]).length>1;}
 // Protesetrinn i riktig rekkefølge; ved Vitallium er bittvoll og skjelettprøve ett trinn («Skjelettprøve m/ bittvoll»).
 var STAGE_ORDER=["Ind. avtrykkskje","Plasseringsavtrykk","Bittvoll","Skjelettprøve m/ bittvoll","Tannoppstilling","Ferdigstilling"];
+// Bittvoll-trinnet heter ulikt: «Bittvoll» (HO/PO …), «Skjelettprøve m/ bittvoll» (Vitallium),
+// og ved Vitallium i den ene kjeven + annen protese i den andre: «Bittvoll OKJ / Skjelettprøve m/ bittvoll UKJ» (samme termin)
+function isBvLabel(l){l=l||"";return l==="Bittvoll"||l==="Skjelettprøve m/ bittvoll"||/^Bittvoll\b.*\/ Skjelettprøve m\/ bittvoll/.test(l);}
+function bvLabel(works){
+  var prot=(works||[]).filter(function(w){return w&&!w.free&&w.template&&PRODMETA[w.template]&&PRODMETA[w.template].kat==="protese"&&!PRODMETA[w.template].rolle;});
+  var vit=prot.filter(function(w){return /vitallium/i.test((PRODMETA[w.template].valg||[])[0]||"");}),oth=prot.filter(function(w){return vit.indexOf(w)<0;});
+  if(!vit.length)return "Bittvoll";if(!oth.length)return "Skjelettprøve m/ bittvoll";
+  function J(j){return j?" "+String(j).toUpperCase():"";}
+  return "Bittvoll"+J(PRODMETA[oth[0].template].kjeve||oth[0].y)+" / Skjelettprøve m/ bittvoll"+J(vit[0].y);
+}
 function normStageAppts(works,appts){
   if(!Array.isArray(appts))return false;
   var prot=(works||[]).filter(function(w){return w&&!w.free&&w.template&&PRODMETA[w.template]&&PRODMETA[w.template].kat==="protese"&&!PRODMETA[w.template].rolle;});
   if(!prot.length)return false;
-  var vit=prot.some(function(w){return /vitallium/i.test((PRODMETA[w.template].valg||[])[0]||"");});
-  var from=vit?"Bittvoll":"Skjelettprøve m/ bittvoll",to=vit?"Skjelettprøve m/ bittvoll":"Bittvoll",changed=false;
+  var to=bvLabel(works),changed=false;
   var hasTo=appts.some(function(a){return a.label===to;});
-  for(var i=appts.length-1;i>=0;i--){var a=appts[i];if(a.label!==from)continue;
+  for(var i=appts.length-1;i>=0;i--){var a=appts[i];if(!isBvLabel(a.label)||a.label===to)continue;
     if(!hasTo){a.label=to;hasTo=true;changed=true;}
     else if(!a.final&&!a.date){appts.splice(i,1);changed=true;}}
   // rekkefølge: hovedtermin først, deretter andre prøver, så protesetrinnene i fast rekkefølge (Ferdigstilling sist)
-  var keyed=appts.map(function(a,i){var si=STAGE_ORDER.indexOf(a.label);return {a:a,k:a.final?-1:(si<0?0:1+si),i:i};});
+  var keyed=appts.map(function(a,i){var si=STAGE_ORDER.indexOf(isBvLabel(a.label)?"Bittvoll":a.label);return {a:a,k:a.final?-1:(si<0?0:1+si),i:i};});
   keyed.sort(function(p,q){return p.k-q.k||p.i-q.i;});
   keyed.forEach(function(x,j){if(appts[j]!==x.a)changed=true;});
   if(changed){var sorted=keyed.map(function(x){return x.a;});appts.length=0;sorted.forEach(function(a){appts.push(a);});}
@@ -839,16 +872,17 @@ function normStageAppts(works,appts){
 // ---- Pakke 4b: neste trinn føres rett inn i appen (ingen ny utskrift) ----
 // mode "card": bare neste trinn uten dato (Dagsorden). mode "detail": alle senere trinn/prøver (ordrevisning).
 function stagePanelHtml(o,mode){
-  var list=(o.appointments||[]).map(function(a,i){return {a:a,i:i};}).filter(function(x){return !x.a.final;});
+  var all=mode==="pag"||(mode==="detail"&&isStaged(o));
+  var list=(o.appointments||[]).map(function(a,i){return {a:a,i:i};}).filter(function(x){return all||!x.a.final;});
   if(mode==="card"){var na=nextAppt(o);list=list.filter(function(x){return x.a===na&&!x.a.date;});}
   if(!list.length)return "";
   var h='<div style="margin-top:10px;padding-top:10px;border-top:1px dashed #D6CFBE;">';
-  if(mode==="detail")h+='<div class="disp" style="font-size:14px;font-weight:600;color:'+TEAL+';margin-bottom:8px;">Neste trinn og datoer</div>';
+  if(mode==="detail")h+='<div class="disp" style="font-size:14px;font-weight:600;color:'+TEAL+';margin-bottom:8px;">Terminer – før inn eller endre dato</div>';
   list.forEach(function(x){
     var k=esc(o.id)+"|"+x.i,a=x.a,past=a.date&&a.date<today();
     h+='<div style="display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin-bottom:8px;">'
-      +'<div style="flex:0 0 128px;font-size:15px;font-weight:700;color:#1C2823;">'+esc(a.label||"Prøve")+(past?' <span style="color:#1B6B33;">✓</span>':'')
-      +(mode==="detail"?'<br><button type="button" data-sqdel="'+k+'" style="background:none;border:none;color:'+SIGNAL+';font-size:12px;font-weight:600;cursor:pointer;padding:2px 0;">Hopp over</button>':'')+'</div>'
+      +'<div style="flex:0 0 128px;font-size:15px;font-weight:700;color:#1C2823;">'+esc(a.label||(a.final?"Ferdigstilling":"Prøve"))+(past?' <span style="color:#1B6B33;">✓</span>':'')
+      +(mode==="detail"&&!a.final?'<br><button type="button" data-sqdel="'+k+'" style="background:none;border:none;color:'+SIGNAL+';font-size:12px;font-weight:600;cursor:pointer;padding:2px 0;">Hopp over</button>':'')+'</div>'
       +'<input type="date" class="inp" data-sq="'+k+'" value="'+esc(a.date||"")+'" style="width:160px;margin-bottom:0;">'
       +timeSelectHtml(a.time,'data-sqt="'+k+'"',7,18)
       +'<button type="button" class="btn btn-teal" data-sqsave="'+k+'" style="width:auto;padding:10px 16px;font-size:14px;">Lagre</button>'
@@ -1008,12 +1042,18 @@ function printOriginalsCss(o){
   });
 }
 function buildWorkText(w){if(w.free||w.template===FREE_LABEL)return(w.freeText||"").trim();var s=w.template||"";var xCount=(s.match(/\{x\}/g)||[]).length;if(xCount>=2){var x1=(w.x||"").trim()||"x";var x2=(w.x2||"").trim()||"x";var first=true;s=s.replace(/\{x\}/g,function(){if(first){first=false;return x1;}return x2;});}else{s=s.replace(/\{x\}/g,(w.x||"").trim()||"x");}s=s.replace(/\{y\}/g,(w.y||"").trim()||"y");return s;}
-function worksOrdered(o){var ws=(o.works||[]).filter(function(w){return !(w&&w.template==="Plasseringsavtrykk {y}");});/* plasseringsavtrykk står i terminlisten */function isT(w){return !!(w&&!w.free&&w.template&&PRODMETA[w.template]&&PRODMETA[w.template].rolle==="trinn");}
+function worksOrdered(o){
+  // Trinnvise arbeider: under «Arbeid» står bare sluttresultatet (HO, PU, Vitallium …). Trinnene står i terminlisten.
+  function pm(w){return (w&&!w.free&&w.template&&PRODMETA[w.template])||null;}
+  var hasProd=(o.works||[]).some(function(w){var m=pm(w);return m&&m.kat==="protese"&&!m.rolle;});
+  var ws=(o.works||[]).filter(function(w){if(w&&w.template==="Plasseringsavtrykk {y}")return false;var m=pm(w);return !(hasProd&&m&&m.kat==="protese"&&m.rolle==="trinn");});function isT(w){return !!(w&&!w.free&&w.template&&PRODMETA[w.template]&&PRODMETA[w.template].rolle==="trinn");}
   return ws.map(function(w,i){return {w:w,i:i,t:isT(w)?1:0};}).sort(function(a,b){return a.t-b.t||a.i-b.i;}).map(function(x){return x.w;});}
-function worksSummary(o){var ws=worksOrdered(o);if(!ws.length)return"–";return ws.map(buildWorkText).filter(Boolean).join(" + ")||"–";}
+// Visningstekst: ved HO/PU … + Vitallium vises bittvoll-trinnet med kombinert navn («Bittvoll OKJ / Skjelettprøve m/ bittvoll UKJ»)
+function workText(o,w){if(w&&!w.free&&(w.template==="Bittvoll {y}"||w.template==="Skjelettprøve m/ bittvoll {y}")){var l=bvLabel(o.works);if(l.indexOf(" / ")>=0)return l;}return buildWorkText(w);}
+function worksSummary(o){var ws=worksOrdered(o);if(!ws.length)return"–";return ws.map(function(w){return workText(o,w);}).filter(Boolean).join(" + ")||"–";}
 function tmplNeedsX(t){return/\{x\}/.test(t||"");}
 function tmplNeedsY(t){return/\{y\}/.test(t||"");}
-function isProsthesisWork(w){if(w&&!w.free&&w.template&&PRODMETA[w.template]){var _k=PRODMETA[w.template].kat;if(_k==="protese"||_k==="reparasjon"||_k==="skinne")return true;if(_k==="krone"||_k==="bro"||_k==="implantat")return false;}var t=buildWorkText(w);return/protese|trådklammer|tradklammer|skjelett|helsett|rebasering|blekeskinn|bittskinne|blekeskinner|ferdigstilling|immediatprotese|tannoppstilling|bittvoll|avtrykkskje|ind\.|skjelettpr/i.test(t)||/^(HO|HU|PO|PU)$/i.test(t.trim());}
+function isProsthesisWork(w){if(w&&!w.free&&w.template&&PRODMETA[w.template]){var _k=PRODMETA[w.template].kat;if(_k==="protese"||_k==="reparasjon"||_k==="skinne")return true;if(_k==="krone"||_k==="bro"||_k==="implkrone"||_k==="implbro"||_k==="implantat")return false;}var t=buildWorkText(w);return/protese|trådklammer|tradklammer|skjelett|helsett|rebasering|blekeskinn|bittskinne|blekeskinner|ferdigstilling|immediatprotese|tannoppstilling|bittvoll|avtrykkskje|ind\.|skjelettpr/i.test(t)||/^(HO|HU|PO|PU)$/i.test(t.trim());}
 function syncTeethFromWorks(f){
   // Collect tooth numbers from works that need FDI, merge into f.teeth (manual marks kept)
   if(!needsFdi(f))return;
@@ -1082,15 +1122,19 @@ function resolveDentist(v){
 }
 function isAmbig(v){
   if(!v)return false;
-  var s=String(v).trim().toLowerCase();
-  // Check explicit ambiguous names
+  var s=String(v).trim().toLowerCase().replace(/\s+/g," ");
+  // Navn som alltid må avklares
   if(AMBIG_NAMES.some(function(n){return n.toLowerCase()===s;}))return true;
-  // Check if partial match hits multiple dentists
-  var hits=DENTISTS.filter(function(d){
-    var fn=d.full.split(" ")[0].toLowerCase();
-    return fn.indexOf(s)===0||s.indexOf(fn)===0;
-  });
-  return hits.length>1;
+  // Fullt navn eller registrert variant hos nøyaktig ÉN tannlege = entydig («Mari Slette», «Slette», «Mari»)
+  var exact={};
+  DENTISTS.forEach(function(d){if(d.full.toLowerCase()===s||(d.variants||[]).some(function(x){return String(x).toLowerCase()===s;}))exact[d.full]=1;});
+  var ne=Object.keys(exact).length;if(ne===1)return false;if(ne>1)return true;
+  // Ellers: flere tannleger passer (fornavn – og ved to ord også etternavn)
+  var toks=s.split(" "),hits={};
+  DENTISTS.forEach(function(d){var p=d.full.toLowerCase().split(" "),fn=p[0],ln=p[p.length-1];
+    var ok=toks.length>1?(fn.indexOf(toks[0])===0&&ln.indexOf(toks[toks.length-1])===0):fn.indexOf(s)===0;
+    if(ok)hits[d.full]=1;});
+  return Object.keys(hits).length>1;
 }
 // Returns confidence: "full"|"partial"|"ambiguous"|"unknown"
 function dentistConfidence(raw,resolved){
@@ -1330,7 +1374,7 @@ async function extractFromImages(images){
   // Malliste gruppert etter hovedkategori; skjulte/utfasede maler sendes ikke til KI-en
   var vis=labels.filter(function(t){return !isRetired(t);});
   var tmplList=KATEGORIER.map(function(k){var l=vis.filter(function(t){return metaOf(t).kat===k.id;}).sort(function(a,b){return (metaOf(a).orden||0)-(metaOf(b).orden||0);});return l.length?k.navn.toUpperCase()+": "+l.join(" / "):"";}).filter(Boolean).join("\n");
-  var prompt="Dental lab order reader for Sarpsborg Dental AS, Norway. Norwegian/Swedish/English, printed or handwritten. Swedish words in any field are translated to Norwegian Bokmal. Today: "+today()+". Multiple images = one order.\n\nReturn ONLY valid JSON (no markdown):\n{\"kind\": \"scan|avtrykk\", \"disinfected\": false, \"sentDate\": \"YYYY-MM-DD|null\", \"appointments\": [{\"date\": \"YYYY-MM-DD|null\", \"time\": \"HH:MM|null\", \"weekday\": \"man|tir|ons|tor|fre|lor|son|null\", \"label\": \"Ferdigstilling|Skjelettprøve\", \"final\": true}], \"dentist\": \"full name|null\", \"practice\": \"clinic (NEVER Sarpsborg Dental AS)|null\", \"patientInitials\": \"O.N.|null\", \"patientNumber\": \"exact|null\", \"patientFullNameHidden\": \"full name for search only|null\", \"gruppe\": \"A|A2|B|B2|C|C1|C2|D|E4|F|G|RUS|RUS2|TOO|DOT|null\", \"commentDentistFirstName\": \"first name handwritten anywhere|null\", \"birthDate\": \"YYYY-MM-DD|null\", \"alder\": \"digits|null\", \"kjonn\": \"Mann|Kvinne|null\", \"antallAvtrykk\": \"digits|null\", \"antallModeller\": \"digits|null\", \"antallIndeks\": \"digits|null\", \"works\": [{\"template\": \"exact name from TEMPLATES\", \"x\": \"tooth or span|null\", \"y\": \"okj|ukj|okj+ukj|null\", \"original\": \"exact words from the slip\", \"freeText\": \"only if no template fits\"}], \"teeth\": [\"FDI\"], \"shade\": \"shade code(s)|null\", \"remarks\": \"SE VEDLEGG|--\", \"quotes\": {\"dentist\": \"as written|null\", \"practice\": \"as written|null\", \"patient\": \"as written, initials instead of full name|null\", \"counts\": \"as written|null\", \"dates\": \"as written incl. weekday|null\", \"works\": \"as written|null\", \"shade\": \"as written|null\", \"teeth\": \"as written|null\"}}\n\nQUOTES: for each key copy the text exactly as it stands on the slip (original spelling and abbreviations, no interpretation, no translation, max about 60 characters). null if that item is not on the slip. For patient never copy the full name – write the initials plus number/group as written.\n\nTEMPLATES (copy the name exactly; {x} = tooth number or span, {y} = jaw), grouped by category:\n"+tmplList+"\nANNET: "+FREE_LABEL+" (only if nothing above fits; describe in freeText)\n\nPRIVACY: Find the patient name anywhere on the slip – including fields labeled Pasientnavn, Labnavn, Patient name, Navn, or similar. Convert any found full name to initials in patientInitials (format O.N. or A.T.T.). IMPORTANT: produce one initial per name part actually present. If only ONE name is written (e.g. just a first name like Joachim with no surname), output a SINGLE initial (J.), not two. Two initials only when both a first and last name are present. Also store the full name verbatim in patientFullNameHidden for search purposes. patientNumber: never a date. Copy EXACTLY digit by digit – do not drop or merge digits (e.g. 6317283 must not become 634283). If unsure about a digit, include it. Never use the lab's own internal order/slip number (typically a 5-digit number like 19298 printed at the top of the Sarpsborg Dental order form) as patientNumber – that is the lab's reference, not the patient ID. The red stamped 5-digit number in the TOP-RIGHT corner (often with a faint Nr in front, e.g. Nr 19390) is the lab order/sequence number, NEVER the patientNumber – ignore it completely. Never use a phone number (Phone Number, Telefon, Tlf, Mobil) as patientNumber – phone numbers are 8 digits in Norway (e.g. 69160130) and are contact info, not patient IDs. On Storbyen Tannklinikk anatomic crown forms there is often no patient number at all, only a name and phone number – in that case leave patientNumber empty. If gr./gruppe (e.g. Gr. C1, C2, DOT, TOO) appears in or near the patient field, extract it as gruppe, not as patientNumber or patientInitials. CRITICAL: never split a gruppe code like C1 into initials like G.C.1. – gruppe codes are single tokens (A, B, C1, C2, DOT, TOO etc), not names. TOO is exclusively a patient group code, never part of a patient name or initials.\n\nDENTIST: Search the ENTIRE image for a dentist name - in the designated field (Tannlege/Rekvirent), handwritten signatures, stamps, notes, or anywhere else. Return the most complete dentist name found. Also return a handwritten first name/abbreviation in commentDentistFirstName if found elsewhere. Known dentists - always resolve partial to full name: Patrik Wevelstad (also: P.W., PW, Wevelstad), Agnes Bryk-Budnik (also: Agnes), Mathilde Hansen (also: Mathilde, M.Hansen, M. Hansen, Mathilde H.), Hilde Aas (also: Hilde, clinic always=Sarpsborg tannklinikk avd. Skjeberg), Jana Schönberger (also: Jana, clinic always=Sarpsborg tannklinikk avd. Skjeberg), Nanna K. Signebøen (also: Nanna, Signebøen), Mazi Zoraghchi (also: Mazi), Helin Kerro (also: Helin), Vladimir Paunovic (also: Vladimir, clinic=Sarpsborg tannklinikk), Louise Roslin (also: Louise, clinic=Sarpsborg tannklinikk), Christine Holmen (also: Holmen, clinic=Sarpsborg tannklinikk avd. Tune; Christine is NOT Christin Borgmo), Mari Slette (also: Slette, clinic=Selbak Tannlegesenter; Mari Slette is NOT Mari Bones), Martine Bachke (also: Martine, Bachke, clinic=Odontia Varna Tannlegesenter), Hassan Tariq (also: Hassan, Tariq, clinic=Tannkontoret AS), Lars-Fredrik Gjølstad (also: Gjølstad), Eugen Treimo (also: Eugen, Treimo), Ingebjørg Lunde (also: Ingebjørg, Lunde), Andrea M. Andersen (also: Andrea, Andersen), Sondre Ådalen (also: Sondre, Ådalen), Harald Prestegaard (also: Harald, Prestegaard), Anne-Sophie Indrevær (also: Anne-Sophie, Indrevær), Tore A. Indrevær (also: Tore, Tore Indrevær), Thomas Hagen (also: Thomas, Hagen), Alice Skuggen (also: Alice, Skuggen), Webjørn Thingnæs, Joril Thingnæs, Frank Wevelstad, Ingvild Hurthi, Andri Menonsson (clinic: Colosseum Tannlege Moss), Rune Henriksen Bones (also: Rune, Rune Bones), Arne Morvik, Christin Borgmo (practice: leave EMPTY unless a clinic name is explicitly written on the slip – never infer Storbyen from the form type), Karianne Borgmo (also: Karianne, clinic=Storbyen Tannklinikk; SPECIAL: for Karianne Borgmo, zirkonia/zirkoniakrone always=Fullanatomisk zirkoniakrone, never sjiktet), Arash Darisiro, Marianne Hannås, Veslemøy Gunheim-Hatland (also: Veslemøy, Gunheim), Mari Bones (clinic=Grålumtannlegene), Agnieszka Aleksandra Nordhagen (also: Agnieszka, Nordhagen), Usman Albekov, Stig Anders Aarø (also: Stig, Aarø, clinic=Selbak Tannlegesenter), Anne K. Foyn (also: Anne K, Foyn, clinic=Selbak Tannlegesenter), Åse Iren L. Kristiansen (also: Åse, Kristiansen), Shirin Nour, Vu Hao Tran (also: Vu, Tran, clinic=Sunn Tannhelse), Ahmed M. Esam (also: Ahmed, Esam, clinic: Tannfeen avd. Sarpsborg), Svein Grinnbo (also: Svein, Grinnbo, clinic: Tannfeen avd. Sarpsborg), Vallezona Xhaferi (also: Vallezona, Xhaferi; she is a Tannpleier/hygienist at Sarpsborg tannklinikk but is a valid orderer, treat like a dentist). Always return the full resolved name. STAFF: Cecilie is a secretary at Odontia Varna, not a dentist – if Cecilie appears as tannlege, set dentist=\"Cecilie\" exactly (the app recognises staff and asks for the real dentist). For Eugen Treimo: if slip contains Hvaler=Oris Dental avd. Hvaler; if Varna or Odontia or Moss=Odontia Varna Tannlegesenter; if no hint leave practice empty. (The handwritten hint Moss on a Treimo order means Odontia Varna, not Colosseum Moss.) For Andrea M. Andersen: if slip contains Hvaler=Oris Dental avd. Hvaler; if Sarpsborg=Oris Dental avd. Sarpsborg; if no hint leave practice empty. FRANK SIN PASIENT: if the slip says Frank sin pasient or Franks pasient anywhere, the dentist is Frank Wevelstad – this always wins, even if Patrik Wevelstad or another Wevelstad appears in the letterhead.\n\nDATES: sentDate = Dato/Opprettelsesdato/Order Date. The delivery appointment (final:true) = Ønsket ferdig/Ferdig/Date Due/Leveringsdato. Norwegian dates are dd.mm.yy; d/m or dd/mm (21/4) is day/month. A Ferdig field may contain a weekday + date + time (TIRSDAG 21/4 kl 14:30, Man 20/4 14:50): date in date, time in time, and the weekday AS WRITTEN on the slip in weekday, normalised to man/tir/ons/tor/fre/lor/son (Swedish mån/tis/ons/tor/fre/lör/sön and English Mon–Sun the same way). weekday=null if no weekday is written – never compute or invent a weekday. YEAR: if a year is written, use it exactly. If no year is written, use the current year; if that date would then lie more than 14 days before today, use next year. A work is never due months in the past. If only a time is given (no date), date=null and time=that time. If only a date is given (no time), time=08:00. If the slip says så fort som mulig, snarest, asap or similar with no concrete date, set date=null, time=null and asap=true on that appointment. Pasientens fødselsdag = birthDate.\n\nAGE: 70+ / >70 / ca. 70 = 70. COUNTS: only for physical avtrykk orders; for kind=scan all counts are null. A number written next to a word belongs to that word (avtrykk 2 / 2 avtrykk = antallAvtrykk 2; 2 avtrykk 1 indeks = antallAvtrykk 2, antallIndeks 1). Use only numbers that are actually written. A tick or cross WITHOUT a number is not a count: return null (the lab counts the box). Empty field or dash = null. Never carry a number from one field into another, and never put a count in antallModeller unless the word modell/modeller is written.\n\n3SHAPE: patient field 4851 MS J = patientNumber=4851, patientInitials=M.S.J. Sarpsborg Dental AS is recipient, not clinic. A letterhead like Tannlege Webjørn Thingnæs or Tannlege Patrik Wevelstad is the DENTIST name in a heading, NOT a clinic name – never output a practice that starts with the word Tannlege. If no real clinic name (from the known clinic list) appears, set practice=null. If the 3Shape patient name is abbreviated or coded (e.g. Le Sv, MS J) rather than a full readable name, derive initials from those letters (Le Sv = L.S.) and put the numeric Pasient-ID in patientNumber. Do not try to expand abbreviated names into full names. CRITICAL for 3Shape/DS Core printed sheets: there are TWO numbers - Kasusnummer (Case Number, very long, often 15-30 digits like 240251048120260203131325662 or with date/time parts) and Pasient-ID (short, e.g. 130745, 270145). The patientNumber MUST be the short Pasient-ID, NEVER the long Kasusnummer. If only a long case number is present and no short Pasient-ID, leave patientNumber empty. A number longer than ~8 digits is a case number, not a patient number.\n\nGENDER: kjonn is the PATIENT's gender. A tick on Mann/Kvinne (or M/K) wins. Otherwise infer it only from the PATIENT's own first name when that name is clearly male or female. Never use the dentist's, sender's or clinic's name for kjonn or patientInitials. If no patient first name is written, or you are unsure, kjonn=null.\n\nGRUPPE: the Tekniker field (top of Tannteknikerskjema, often a date + single letter like 24/4 A) is the lab technician code, NOT a patient group – never read a letter from the Tekniker/date area as gruppe. Only extract gruppe from an explicit gr./gruppe marker in the patient area. Only extract for public dental clinics (kommunale tannklinikker) – Sarpsborg tannklinikk (avd. Skjeberg, avd. Tune) and Fredrikstad tannklinikk (avd. Borge). For all private clinics set gruppe=null. Group preceded by gr./gruppe. C1/C2 is group only if gr-marker present.\n\nWORKS: one entry per distinct work, template copied exactly from TEMPLATES, original = the exact words on the slip for that work. The written work description (Arbeidets art, handwriting) overrides checkboxes. SD FORM: on the Sarpsborg Dental order form, printed checkbox labels and headings (Ind. skje, Bittvoll, Zirkonium krone, Helceram, Procera, Fasetter, PG krone, Morrison etc.) are only works if they are ticked, circled or written by hand; an unticked printed word is never a work. Existing teeth or restorations that are only described (21 har krone, 36 mangler, pilar 14 og 16, stift i 11) are not works. PANDA/FREQTY FORMS (printed slips with fields Anatomisk krone / Anatomisk pontik / Materiale: Fullanatomisk Zirkon, color codes like D3, recipient Storbyen Tannklinikk): On these forms the word Anatomisk means FULLANATOMISK (modellfri), NOT sjiktet. This overrides the generic zirconia=sjiktet default. Single tooth: Anatomisk krone, Zirkonia, tann 26 = Fullanatomisk zirkoniakrone 26. BRIDGE: the presence of an Anatomisk pontik is the signal that it is a BRIDGE, not separate crowns. When Anatomisk krone lists several teeth AND there is an Anatomisk pontik, output ONE bridge spanning the full range as Fullanatomisk zirkoniabro {x}, modellfri where {x} is the span low-high (e.g. Anatomisk krone 26,25,23 + Anatomisk pontik 24 = Fullanatomisk zirkoniabro 23-26, modellfri). Do NOT output separate crown works and do NOT drop the pontic. The Materiale line (Fullanatomisk Zirkon) is the material, not a separate work.\n\nMATERIAL (crowns and bridges on natural teeth): crown without material = Krone {x}; bridge without material = Bro {x}. Emax/E.max/IPS e.max/lithium disilicate = E.max-krone {x}, never zirconia, also on scan platforms. MK or M.K. (metallkeramikk; handwritten MK 17 = MK-krone 17) = MK-krone {x} / MK-bro {x}; MK always wins over any zirconia default, also on digital scan orders. MK with palatinalt påbitt = MK-krone {x} med palatinalt påbitt. MK stiftkrone = Mk stiftkrone {x}. ZIRCONIA CROWN: Zirkoniakrone {x} sjiktet is the DEFAULT; only the words monolitisk/monolittisk/monolithic/fullanatomisk/full contour (or Anatomisk on Panda forms) give Fullanatomisk zirkoniakrone {x}. veneered/layered/sjiktet/forblendet = sjiktet. Buccal veneering only (bukkal forblending, veneered buccal) = Zirkoniakrone {x} med bukkal forblending / Zirkoniabro {x} med bukkal forblending. Zn bro/zirkonia bro/zirkonbro = Zirkoniabro {x}; Fullanatomisk zirkoniabro {x} only with fullanatomisk/monolitisk. PMMA/temporary bridge on natural teeth = PMMA-bro {x}. Etsebro/etse bro/maryland bro = Etsebro {x}. BRO SKJELETTPRØVE: if a bridge is to be tried in first (prøve, skjelettprøve, prøve skjelett), add the work Skjelettprøve {x} with the same span as the bridge, and if a try-in date is written add an appointment with label Skjelettprøve and final:false.\n\nWEVELSTAD/THINGNAES ZIRKONIA: for Frank Wevelstad, Patrik Wevelstad and Webjorn Thingnaes a zirconia crown/bridge is SJIKTET (layered) by default - output Zirkoniakrone/Zirkoniabro {x} sjiktet, NOT fullanatomisk/modellfri, even on digital-scan orders.\n\nDIGITAL SCAN CROWNS: on purely digital scan-platform orders (3Shape, DS Core, iTero) where the crown is only called zirconia/zirconium/Zirconiumkrone with no layering description, output Fullanatomisk zirkoniakrone {x} and append , modellfri. This never applies when MK, E.max, sjiktet/veneered/layered or bukkal is written, for the Wevelstad/Thingnaes rule above, or for implants. The zirconia=sjiktet default applies to conventional physical slips.\n\nIMPLANTAT: implant work (implantat, abutment, Straumann, Nobel, Bone Level, RC/NC/WB, Ti-base, Variobase, skruretinert/skruestøttet) uses ONLY the IMPLANTAT templates – never Fullanatomisk zirkoniakrone, E.max-krone, Zirkoniabro or other crown/bridge templates. One crown = Implantatkrone, several connected units = Implantatbro. MATERIAL: zirkonia + fullanatomisk/monolitisk/full contour = zirkonia fullanatomisk; zirkonia otherwise, or sjiktet/veneered/layered, or no material written = zirkonia sjiktet; CoCr/kobolt-krom/metallkeramikk/MK/PFM = CoCr sjiktet (always på ind. abutment); PMMA/midlertidig/temporary/provisorisk = Midlertidig PMMA-krone {x} på midlertidig abutment or Midlertidig PMMA-bro {x} på midlertidig abutment. FESTE: Variobase/Ti-base/Tibase/titanbase = på variobase; individuelt abutment/custom abutment/skruretinert/skruestøttet/screw-retained = på ind. abutment. If no feste is written, use på ind. abutment.\n\nPROTESE (new removable prosthesis): ind. skje / individuell skje / bittvoll / voksvoll / bittregistrering / tannoppstilling / voksoppstilling on the slip ALWAYS means a removable prosthesis. Output TWO kinds of works: (1) the STAGE ordered now – Individuell avtrykkskje {y}, Bittvoll {y}, Tannoppstilling {y} or Ferdigstilling – and (2) the PRODUCT – HO (full upper), HU (full lower), PO (partial upper), PU (partial lower), Vitalliumskjelett {y} (Vitallium/Kobolt-Krom/CoCr skjelett/RPD/Partial Denture Framework), Dekkprotese {y} (dekkprotese/overdenture), Hybridprotese {y} (hybrid/on implants/locator/bar). Immediat/immediatprotese = the immediat variant of the product (HO immediat, PU immediat, Vitalliumskjelett {y} immediat …). Helsett/helprotese begge = HO + HU. Delprotese/trådklammerprotese/akrylprotese med klammer/synkbar akrylprotese = PO (upper) or PU (lower) – there is no other template for these. overkjeveprotese = HO, underkjeveprotese = HU unless clearly partial. On 3Shape/iTero scan forms the handwritten comment beats the restoration type: Full Denture with a comment naming a region (ny protese okj regio 11-23) = PO/PU; Upper Denture = okj, Lower Denture = ukj. FIRST STAGE: a NEW prosthesis that arrives with its first impression has the stage Individuell avtrykkskje {y}, unless the slip clearly asks for a later stage (bittvoll/voksvoll, tannoppstilling/voksoppstilling/prøve, ferdigstilling/akrylering/pressing/polering) or says the finished prosthesis is due now (then stage Ferdigstilling). VITALLIUM: the bittvoll stage of a Vitallium skeleton is also the skeleton try-in – use Skjelettprøve m/ bittvoll {y} (also for prøve skjelett/skjelettprøve with Vitallium), never Bittvoll {y}. SKAL LAGES: a prosthesis introduced by skal lages/skal fremstilles is the PRODUCT; the stage is what is delivered now. Ferdigstilling is ONLY used for prostheses, never for crowns, bridges or implants. Prostheses may have a shade – read it if written.\n\nKOMBINASJONSARBEID: sliderfeste / slider / attachment / kulefeste / kuleattachment / riegel / presisjonsfeste on the slip = a combination work. Output ALL parts: (1) the crowns/bridge as their own work (MK-krone {x} / MK-bro {x} etc. with their teeth), (2) the prosthesis product (usually Vitalliumskjelett {y}; the jaw of the skeleton), (3) the attachment: Sliderfeste {x} (slider, sliderfeste, and plain attachment without a type), Kulefeste {x} (kule/ball), Riegelfeste {x} (riegel), Annet feste {x} (any other named attachment) – x = the tooth/teeth carrying the patrix if written, else null, and (4) the stage: a new combination work starts with Plasseringsavtrykk {y} (crowns delivered for try-in and pick-up impression), unless the slip clearly asks for another stage. \n\nREPARASJON (existing prosthesis): Rebasering {y} (rebasering/rebasere/Reb./Rebas.; handwriting is often read as Rob.), Protesereparasjon {y} (rep./reparasjon/sprekk/knekt/brukket protese, Rep. PO/PU/HO/HU, klammerreparasjon/klammer rep), Utvidelse {x} (utvide/utvidelse/utvidet PO/PU/protese, påsett/påsetting av tann X, nye tenner i fronten – x = the added tooth/teeth if written), Påsetting av klammer {x} (ny klammer/nytt klammer/påsetting av klammer/flytte klammer til X – x = the clasp tooth if written, else null). Several repairs on one slip = several works, each with its OWN jaw or tooth, e.g. Reb HO + ny klammer 34 på PU = Rebasering {y} y=okj + Påsetting av klammer {x} x=34. Jaw from the prosthesis code: HO/PO/overkjeve = okj, HU/PU/underkjeve = ukj. A Reb/Rob prefix before HO/HU/PO/PU means Rebasering, never a new HO/HU/PO/PU. A tooth being added (påsett tann 36 på PU) is Utvidelse 36 even when a clasp is also moved or added; the clasp is its own Påsetting av klammer {x} work (påsetting av tann 36 + flytte klammer til 35 = Utvidelse {x} x=36 + Påsetting av klammer {x} x=35). If the token after påsett av looks like letters (AS, 4S), it is a misread two-digit tooth number (AS=45). Never output a new prosthesis product (HO/HU/PO/PU) or a prosthesis stage for a pure repair order.\n\nSKINNE: Hard bittskinne {y} (bittskinne, hard bittskinne, gnisseskinne, Michigan), Myk bittskinne {y} (myk skinne, myk bittskinne), Myk-hard bittskinne {y} (myk-hard, halvhard, halv-hard, dual laminate), Blekeskinne {y} (blekeskinne, bleaching tray – one or both jaws exactly as written), Snorkeskinne okj+ukj (snorkeskinne, apnéskinne, antisnork – always both jaws), Sportskinne / Tannbeskytter (sportskinne, tannbeskytter, hockeyskinne, mouthguard). Use Hard bittskinne {y}, modellfri only if the slip says modellfri. Bite splints (hard, myk, myk-hard) are ALWAYS a single jaw: default okj, ukj only if the slip says the lower jaw.\n\n{y}: okj/ukj/okj+ukj from the slip. overkjeve/overkjeven/OK/over = okj, underkjeve/underkjeven/UK/under = ukj. Use okj+ukj ONLY when both jaws are explicitly written (begge kjever, OK+UK, teeth named in both jaws) – never as a default. Exception: Studiemodell {y} / 3d studiemodell {y} with no jaw written = okj+ukj.\n\nSPAN OVER MIDTLINJEN: tooth spans follow the ARCH order (18..11 then 21..28; 48..41 then 31..38), never numeric min-max. FDI 33,32,31,41,42,43 = span 33-43, NEVER 31-43. A bridge span covers ALL its units from the first to the last tooth in arch order, pontics included (crowns 14, 16 + pontic 15 = 14-16).\n\nGRUPPE PRIVATE: if the clinic is private (anything other than Sarpsborg tannklinikk or Fredrikstad tannklinikk), gruppe MUST be null even if a single letter appears somewhere on the slip. On public-clinic slips actively look for gr./gruppe near the patient field (e.g. gruppe D).\n\nINITIALS ALL PARTS: one initial per name part, including middle names: Fredrik Hans Hansen = F.H.H., never F.H.\n\nSTORBYEN: Storbyen Tannklinikk uses an Anatomic Crown chart form. Anatomic Crown: <number> is the tooth (FDI). Material zirkonia=Zirkoniakrone. The highlighted/grey tooth in the jaw diagram is the tooth to make. DS CORE: Crown/Tooth(FDI):27=Krone {x} x=27. REGIO: regio 21 or regio 12-22 means the region being replaced/treated - add only the specified tooth/teeth to the teeth array (FDI), not the whole region. regio 21 = teeth:[21]. VINGER/WINGS: for Etsebro/Maryland bro, put ONLY the replaced/missing tooth in the FDI array (e.g. 21). Attachment/wing teeth (festes på 11, vinger på 11) are NOT FDI teeth. Wire clasp teeth are not FDI teeth either.\n\nSHADE: extract shade code(s) from the Farge field. ONLY these shade systems are valid: Vita Classic (A1, A2, A3, A3,5, A4, B1, B2, B3, B4, C1, C2, C3, C4, D2, D3, D4), Vita Bleach (0M1, 0M2, 0M3) and Vita 3D-Master (e.g. 1M1, 2L1.5, 3M2, 4R2.5). A code like B35 does NOT exist in any system; if you read something invalid, correct it to the nearest valid shade (B35 is most likely A3,5 or B3). Never output a shade that is not a real Vita code. Multiple shades are allowed if the tooth has different shades for different areas (e.g. A3,5 gingivalt, D4 occlusalt gives shade A3,5, D4). Do NOT put full sentences in shade. Detailed colour/effect instructions (krakelleringer, innfarging av fissurer etc) are not shade (they make remarks=SE VEDLEGG). Keep shade mixtures and positions short, as written: A2/A3, A3 cervikalt A2 incisalt. Shade A3,5 must be written A3,5 not A35. If a shade is crossed out / struck through (a line through it) and another shade is written next to it, use ONLY the new (non-struck) shade(s), ignore the crossed-out one. E.g. C2 struck through with C3, C4, 5M1 written beside it = shade C3, C4, 5M1. SHADE TAKEN ELSEWHERE: if the Farge/color field says fargeuttak, fargeuttak hos dere, se foto, tatt hos dere, farge tas hos dere or similar (meaning the shade will be picked at the clinic, not specified here), put that exact short phrase as the shade value (for example, shade becomes Fargeuttak hos dere) and do NOT treat it as a missing shade. This is a complete answer, not something to confirm.\n\nREMARKS: do NOT copy or summarise any note. remarks is only a flag: \"SE VEDLEGG\" if the slip contains ANY written instruction, comment, wish or note beyond the plain data fields (dentist, clinic, patient, dates, work type, teeth, shade, counts) – e.g. Kommentar/Merknad text, handwritten notes, colour/effect wishes, clasp positions, wing teeth, prep or clinical constraints. Otherwise \"--\". When in doubt use \"SE VEDLEGG\". Delivery phrases (gjøres ferdig, leveres, klar til) are dates, not remarks; scan metadata (Shade System, Scanner Model, Order number, Scan Date, License) and printed checkbox labels are not remarks.\n\nUse null/[] for absent. No guessing.";
+  var prompt="Dental lab order reader for Sarpsborg Dental AS, Norway. Norwegian/Swedish/English, printed or handwritten. Swedish words in any field are translated to Norwegian Bokmal. Today: "+today()+". Multiple images = one order.\n\nReturn ONLY valid JSON (no markdown):\n{\"kind\": \"scan|avtrykk\", \"disinfected\": false, \"sentDate\": \"YYYY-MM-DD|null\", \"appointments\": [{\"date\": \"YYYY-MM-DD|null\", \"time\": \"HH:MM|null\", \"weekday\": \"man|tir|ons|tor|fre|lor|son|null\", \"label\": \"Ferdigstilling|Skjelettprøve\", \"final\": true}], \"dentist\": \"full name|null\", \"practice\": \"clinic (NEVER Sarpsborg Dental AS)|null\", \"patientInitials\": \"O.N.|null\", \"patientNumber\": \"exact|null\", \"patientFullNameHidden\": \"full name for search only|null\", \"gruppe\": \"A|A2|B|B2|C|C1|C2|D|E4|F|G|RUS|RUS2|TOO|DOT|null\", \"commentDentistFirstName\": \"first name handwritten anywhere|null\", \"birthDate\": \"YYYY-MM-DD|null\", \"alder\": \"digits|null\", \"kjonn\": \"Mann|Kvinne|null\", \"antallAvtrykk\": \"digits|null\", \"antallModeller\": \"digits|null\", \"antallIndeks\": \"digits|null\", \"works\": [{\"template\": \"exact name from TEMPLATES\", \"x\": \"tooth or span|null\", \"y\": \"okj|ukj|okj+ukj|null\", \"original\": \"exact words from the slip\", \"freeText\": \"only if no template fits\"}], \"teeth\": [\"FDI\"], \"shade\": \"shade code(s)|null\", \"remarks\": \"SE VEDLEGG|--\", \"quotes\": {\"dentist\": \"as written|null\", \"practice\": \"as written|null\", \"patient\": \"as written, initials instead of full name|null\", \"counts\": \"as written|null\", \"dates\": \"as written incl. weekday|null\", \"works\": \"as written|null\", \"shade\": \"as written|null\", \"teeth\": \"as written|null\"}}\n\nQUOTES: for each key copy the text exactly as it stands on the slip (original spelling and abbreviations, no interpretation, no translation, max about 60 characters). null if that item is not on the slip. For patient never copy the full name – write the initials plus number/group as written.\n\nTEMPLATES (copy the name exactly; {x} = tooth number or span, {y} = jaw), grouped by category:\n"+tmplList+"\nANNET: "+FREE_LABEL+" (only if nothing above fits; describe in freeText)\n\nPRIVACY: Find the patient name anywhere on the slip – including fields labeled Pasientnavn, Labnavn, Patient name, Navn, or similar. Convert any found full name to initials in patientInitials (format O.N. or A.T.T.). IMPORTANT: produce one initial per name part actually present. If only ONE name is written (e.g. just a first name like Joachim with no surname), output a SINGLE initial (J.), not two. Two initials only when both a first and last name are present. Also store the full name verbatim in patientFullNameHidden for search purposes. patientNumber: never a date. Copy EXACTLY digit by digit – do not drop or merge digits (e.g. 6317283 must not become 634283). If unsure about a digit, include it. Never use the lab's own internal order/slip number (typically a 5-digit number like 19298 printed at the top of the Sarpsborg Dental order form) as patientNumber – that is the lab's reference, not the patient ID. The red stamped 5-digit number in the TOP-RIGHT corner (often with a faint Nr in front, e.g. Nr 19390) is the lab order/sequence number, NEVER the patientNumber – ignore it completely. Never use a phone number (Phone Number, Telefon, Tlf, Mobil) as patientNumber – phone numbers are 8 digits in Norway (e.g. 69160130) and are contact info, not patient IDs. On Storbyen Tannklinikk anatomic crown forms there is often no patient number at all, only a name and phone number – in that case leave patientNumber empty. If gr./gruppe (e.g. Gr. C1, C2, DOT, TOO) appears in or near the patient field, extract it as gruppe, not as patientNumber or patientInitials. CRITICAL: never split a gruppe code like C1 into initials like G.C.1. – gruppe codes are single tokens (A, B, C1, C2, DOT, TOO etc), not names. TOO is exclusively a patient group code, never part of a patient name or initials.\n\nDENTIST: Search the ENTIRE image for a dentist name - in the designated field (Tannlege/Rekvirent), handwritten signatures, stamps, notes, or anywhere else. Return the most complete dentist name found. Also return a handwritten first name/abbreviation in commentDentistFirstName if found elsewhere. Known dentists - always resolve partial to full name: Patrik Wevelstad (also: P.W., PW, Wevelstad), Agnes Bryk-Budnik (also: Agnes), Mathilde Hansen (also: Mathilde, M.Hansen, M. Hansen, Mathilde H.), Hilde Aas (also: Hilde, clinic always=Sarpsborg tannklinikk avd. Skjeberg), Jana Schönberger (also: Jana, clinic always=Sarpsborg tannklinikk avd. Skjeberg), Nanna K. Signebøen (also: Nanna, Signebøen), Mazi Zoraghchi (also: Mazi), Helin Kerro (also: Helin), Vladimir Paunovic (also: Vladimir, clinic=Sarpsborg tannklinikk), Louise Roslin (also: Louise, clinic=Sarpsborg tannklinikk), Christine Holmen (also: Holmen, clinic=Sarpsborg tannklinikk avd. Tune; Christine with an e – also a plain «Christine» without surname – is Christine Holmen, NOT Christin Borgmo), Mari Slette (also: Slette, clinic=Selbak Tannlegesenter; Mari Slette is NOT Mari Bones; a plain «Mari» without surname = Mari Slette – Mari Bones is normally written with full name), Martine Bachke (also: Martine, Bachke, clinic=Odontia Varna Tannlegesenter), Hassan Tariq (also: Hassan, Tariq, clinic=Tannkontoret AS), Lars-Fredrik Gjølstad (also: Gjølstad), Eugen Treimo (also: Eugen, Treimo), Ingebjørg Lunde (also: Ingebjørg, Lunde), Andrea M. Andersen (also: Andrea, Andersen), Sondre Ådalen (also: Sondre, Ådalen), Harald Prestegaard (also: Harald, Prestegaard), Anne-Sophie Indrevær (also: Anne-Sophie, Indrevær), Tore A. Indrevær (also: Tore, Tore Indrevær), Thomas Hagen (also: Thomas, Hagen), Alice Skuggen (also: Alice, Skuggen), Webjørn Thingnæs, Joril Thingnæs, Frank Wevelstad, Ingvild Hurthi, Andri Menonsson (clinic: Colosseum Tannlege Moss), Rune Henriksen Bones (also: Rune, Rune Bones), Arne Morvik, Christin Borgmo (practice: leave EMPTY unless a clinic name is explicitly written on the slip – never infer Storbyen from the form type), Karianne Borgmo (also: Karianne, clinic=Storbyen Tannklinikk; SPECIAL: for Karianne Borgmo, zirkonia/zirkoniakrone always=Fullanatomisk zirkoniakrone, never sjiktet), Arash Darisiro, Marianne Hannås, Veslemøy Gunheim-Hatland (also: Veslemøy, Gunheim), Mari Bones (clinic=Grålumtannlegene), Agnieszka Aleksandra Nordhagen (also: Agnieszka, Nordhagen), Usman Albekov, Stig Anders Aarø (also: Stig, Aarø, clinic=Selbak Tannlegesenter), Anne K. Foyn (also: Anne K, Foyn, clinic=Selbak Tannlegesenter), Åse Iren L. Kristiansen (also: Åse, Kristiansen), Shirin Nour, Vu Hao Tran (also: Vu, Tran, clinic=Sunn Tannhelse), Ahmed M. Esam (also: Ahmed, Esam, clinic: Tannfeen avd. Sarpsborg), Svein Grinnbo (also: Svein, Grinnbo, clinic: Tannfeen avd. Sarpsborg), Vallezona Xhaferi (also: Vallezona, Xhaferi; she is a Tannpleier/hygienist at Sarpsborg tannklinikk but is a valid orderer, treat like a dentist). Always return the full resolved name. STAFF: Cecilie is a secretary at Odontia Varna, not a dentist – if Cecilie appears as tannlege, set dentist=\"Cecilie\" exactly (the app recognises staff and asks for the real dentist). For Eugen Treimo: if slip contains Hvaler=Oris Dental avd. Hvaler; if Varna or Odontia or Moss=Odontia Varna Tannlegesenter; if no hint leave practice empty. (The handwritten hint Moss on a Treimo order means Odontia Varna, not Colosseum Moss.) For Andrea M. Andersen: if slip contains Hvaler=Oris Dental avd. Hvaler; if Sarpsborg=Oris Dental avd. Sarpsborg; if no hint leave practice empty. FRANK SIN PASIENT: if the slip says Frank sin pasient or Franks pasient anywhere, the dentist is Frank Wevelstad – this always wins, even if Patrik Wevelstad or another Wevelstad appears in the letterhead.\n\nDATES: sentDate = Dato/Opprettelsesdato/Order Date. The delivery appointment (final:true) = Ønsket ferdig/Ferdig/Date Due/Leveringsdato. Norwegian dates are dd.mm.yy; d/m or dd/mm (21/4) is day/month. A Ferdig field may contain a weekday + date + time (TIRSDAG 21/4 kl 14:30, Man 20/4 14:50): date in date, time in time, and the weekday AS WRITTEN on the slip in weekday, normalised to man/tir/ons/tor/fre/lor/son (Swedish mån/tis/ons/tor/fre/lör/sön and English Mon–Sun the same way). weekday=null if no weekday is written – never compute or invent a weekday. YEAR: if a year is written, use it exactly. If no year is written, use the current year; if that date would then lie more than 14 days before today, use next year. A work is never due months in the past. If only a time is given (no date), date=null and time=that time. If only a date is given (no time), time=08:00. If the slip says så fort som mulig, snarest, asap or similar with no concrete date, set date=null, time=null and asap=true on that appointment. Pasientens fødselsdag = birthDate.\n\nAGE: 70+ / >70 / ca. 70 = 70. COUNTS: only for physical avtrykk orders; for kind=scan all counts are null. A number written next to a word belongs to that word (avtrykk 2 / 2 avtrykk = antallAvtrykk 2; 2 avtrykk 1 indeks = antallAvtrykk 2, antallIndeks 1). Use only numbers that are actually written. A tick or cross WITHOUT a number is not a count: return null (the lab counts the box). Empty field or dash = null. Never carry a number from one field into another, and never put a count in antallModeller unless the word modell/modeller is written.\n\n3SHAPE: patient field 4851 MS J = patientNumber=4851, patientInitials=M.S.J. Sarpsborg Dental AS is recipient, not clinic. A letterhead like Tannlege Webjørn Thingnæs or Tannlege Patrik Wevelstad is the DENTIST name in a heading, NOT a clinic name – never output a practice that starts with the word Tannlege. If no real clinic name (from the known clinic list) appears, set practice=null. If the 3Shape patient name is abbreviated or coded (e.g. Le Sv, MS J) rather than a full readable name, derive initials from those letters (Le Sv = L.S.) and put the numeric Pasient-ID in patientNumber. Do not try to expand abbreviated names into full names. CRITICAL for 3Shape/DS Core printed sheets: there are TWO numbers - Kasusnummer (Case Number, very long, often 15-30 digits like 240251048120260203131325662 or with date/time parts) and Pasient-ID (short, e.g. 130745, 270145). The patientNumber MUST be the short Pasient-ID, NEVER the long Kasusnummer. If only a long case number is present and no short Pasient-ID, leave patientNumber empty. A number longer than ~8 digits is a case number, not a patient number.\n\nGENDER: kjonn is the PATIENT's gender. A tick on Mann/Kvinne (or M/K) wins. Otherwise infer it only from the PATIENT's own first name when that name is clearly male or female. Never use the dentist's, sender's or clinic's name for kjonn or patientInitials. If no patient first name is written, or you are unsure, kjonn=null.\n\nGRUPPE: the Tekniker field (top of Tannteknikerskjema, often a date + single letter like 24/4 A) is the lab technician code, NOT a patient group – never read a letter from the Tekniker/date area as gruppe. Only extract gruppe from an explicit gr./gruppe marker in the patient area. Only extract for public dental clinics (kommunale tannklinikker) – Sarpsborg tannklinikk (avd. Skjeberg, avd. Tune) and Fredrikstad tannklinikk (avd. Borge). For all private clinics set gruppe=null. Group preceded by gr./gruppe. C1/C2 is group only if gr-marker present.\n\nWORKS: one entry per distinct work, template copied exactly from TEMPLATES, original = the exact words on the slip for that work. The written work description (Arbeidets art, handwriting) overrides checkboxes. SD FORM: on the Sarpsborg Dental order form, printed checkbox labels and headings (Ind. skje, Bittvoll, Zirkonium krone, Helceram, Procera, Fasetter, PG krone, Morrison etc.) are only works if they are ticked, circled or written by hand; an unticked printed word is never a work. Existing teeth or restorations that are only described (21 har krone, 36 mangler, pilar 14 og 16, stift i 11) are not works. PANDA/FREQTY FORMS (printed slips with fields Anatomisk krone / Anatomisk pontik / Materiale: Fullanatomisk Zirkon, color codes like D3, recipient Storbyen Tannklinikk): On these forms the word Anatomisk means FULLANATOMISK (modellfri), NOT sjiktet. This overrides the generic zirconia=sjiktet default. Single tooth: Anatomisk krone, Zirkonia, tann 26 = Fullanatomisk zirkoniakrone 26. BRIDGE: the presence of an Anatomisk pontik is the signal that it is a BRIDGE, not separate crowns. When Anatomisk krone lists several teeth AND there is an Anatomisk pontik, output ONE bridge spanning the full range as Fullanatomisk zirkoniabro {x}, modellfri where {x} is the span low-high (e.g. Anatomisk krone 26,25,23 + Anatomisk pontik 24 = Fullanatomisk zirkoniabro 23-26, modellfri). Do NOT output separate crown works and do NOT drop the pontic. The Materiale line (Fullanatomisk Zirkon) is the material, not a separate work.\n\nMATERIAL (crowns and bridges on natural teeth): crown without material = Krone {x}; bridge without material = Bro {x}. Emax/E.max/IPS e.max/lithium disilicate = E.max-krone {x}, never zirconia, also on scan platforms. MK or M.K. (metallkeramikk; handwritten MK 17 = MK-krone 17) = MK-krone {x} / MK-bro {x}; MK always wins over any zirconia default, also on digital scan orders. MK with palatinalt påbitt = MK-krone {x} med palatinalt påbitt. MK stiftkrone = Mk stiftkrone {x}. ZIRCONIA CROWN: Zirkoniakrone {x} sjiktet is the DEFAULT; only the words monolitisk/monolittisk/monolithic/fullanatomisk/full contour (or Anatomisk on Panda forms) give Fullanatomisk zirkoniakrone {x}. veneered/layered/sjiktet/forblendet = sjiktet. Buccal veneering only (bukkal forblending, veneered buccal) = Zirkoniakrone {x} med bukkal forblending / Zirkoniabro {x} med bukkal forblending. Zn bro/zirkonia bro/zirkonbro = Zirkoniabro {x}; Fullanatomisk zirkoniabro {x} only with fullanatomisk/monolitisk. PMMA/temporary bridge on natural teeth = PMMA-bro {x}. Etsebro/etse bro/maryland bro = Etsebro {x}. BRO SKJELETTPRØVE: if a bridge is to be tried in first (prøve, skjelettprøve, prøve skjelett), add the work Skjelettprøve {x} with the same span as the bridge, and if a try-in date is written add an appointment with label Skjelettprøve and final:false.\n\nWEVELSTAD/THINGNAES ZIRKONIA: for Frank Wevelstad, Patrik Wevelstad and Webjorn Thingnaes a zirconia crown/bridge is SJIKTET (layered) by default - output Zirkoniakrone/Zirkoniabro {x} sjiktet, NOT fullanatomisk/modellfri, even on digital-scan orders.\n\nDIGITAL SCAN CROWNS: on purely digital scan-platform orders (3Shape, DS Core, iTero) where the crown is only called zirconia/zirconium/Zirconiumkrone with no layering description, output Fullanatomisk zirkoniakrone {x} and append , modellfri. This never applies when MK, E.max, sjiktet/veneered/layered or bukkal is written, for the Wevelstad/Thingnaes rule above, or for implants. The zirconia=sjiktet default applies to conventional physical slips.\n\nIMPLANTAT: implant work (implantat, abutment, Straumann, Nobel, Bone Level, RC/NC/WB, Ti-base, Variobase, skruretinert/skruestøttet) uses ONLY the IMPLANTATKRONE / IMPLANTATBRO templates – never Fullanatomisk zirkoniakrone, E.max-krone, Zirkoniabro or other crown/bridge templates. One crown = Implantatkrone, several connected units = Implantatbro. MATERIAL: zirkonia + fullanatomisk/monolitisk/full contour = zirkonia fullanatomisk; zirkonia otherwise, or sjiktet/veneered/layered, or no material written = zirkonia sjiktet; CoCr/kobolt-krom/metallkeramikk/MK/PFM = CoCr sjiktet (always på ind. abutment); PMMA/midlertidig/temporary/provisorisk = Midlertidig PMMA-krone {x} på midlertidig abutment or Midlertidig PMMA-bro {x} på midlertidig abutment. FESTE: Variobase/Ti-base/Tibase/titanbase = på variobase; individuelt abutment/custom abutment/skruretinert/skruestøttet/screw-retained = på ind. abutment. If no feste is written, use på ind. abutment.\n\nPROTESE (new removable prosthesis): ind. skje / individuell skje / bittvoll / voksvoll / bittregistrering / tannoppstilling / voksoppstilling on the slip ALWAYS means a removable prosthesis. Output TWO kinds of works: (1) the STAGE ordered now – Individuell avtrykkskje {y}, Bittvoll {y}, Tannoppstilling {y} or Ferdigstilling – and (2) the PRODUCT – HO (full upper), HU (full lower), PO (partial upper), PU (partial lower), Vitalliumskjelett {y} (Vitallium/Kobolt-Krom/CoCr skjelett/RPD/Partial Denture Framework), Dekkprotese {y} (dekkprotese/overdenture), Hybridprotese {y} (hybrid/on implants/locator/bar). Immediat/immediatprotese = the immediat variant of the product (HO immediat, PU immediat, Vitalliumskjelett {y} immediat …). Helsett/helprotese begge = HO + HU. Delprotese/trådklammerprotese/akrylprotese med klammer/synkbar akrylprotese = PO (upper) or PU (lower) – there is no other template for these. overkjeveprotese = HO, underkjeveprotese = HU unless clearly partial. On 3Shape/iTero scan forms the handwritten comment beats the restoration type: Full Denture with a comment naming a region (ny protese okj regio 11-23) = PO/PU; Upper Denture = okj, Lower Denture = ukj. FIRST STAGE: a NEW prosthesis that arrives with its first impression has the stage Individuell avtrykkskje {y}, unless the slip clearly asks for a later stage (bittvoll/voksvoll, tannoppstilling/voksoppstilling/prøve, ferdigstilling/akrylering/pressing/polering) or says the finished prosthesis is due now (then stage Ferdigstilling). VITALLIUM: the bittvoll stage of a Vitallium skeleton is also the skeleton try-in – use Skjelettprøve m/ bittvoll {y} (also for prøve skjelett/skjelettprøve with Vitallium), never Bittvoll {y}. SKAL LAGES: a prosthesis introduced by skal lages/skal fremstilles is the PRODUCT; the stage is what is delivered now. Ferdigstilling is ONLY used for prostheses, never for crowns, bridges or implants. Prostheses may have a shade – read it if written.\n\nKOMBINASJONSARBEID: sliderfeste / slider / attachment / kulefeste / kuleattachment / riegel / presisjonsfeste on the slip = a combination work. Output ALL parts: (1) the crowns/bridge as their own work (MK-krone {x} / MK-bro {x} etc. with their teeth), (2) the prosthesis product (usually Vitalliumskjelett {y}; the jaw of the skeleton), (3) the attachment: Sliderfeste {x} (slider, sliderfeste, and plain attachment without a type), Kulefeste {x} (kule/ball), Riegelfeste {x} (riegel), Annet feste {x} (any other named attachment) – x = the tooth/teeth carrying the patrix if written, else null, and (4) the stage: a new combination work starts with Plasseringsavtrykk {y} (crowns delivered for try-in and pick-up impression), unless the slip clearly asks for another stage. \n\nREPARASJON (existing prosthesis): Rebasering {y} (rebasering/rebasere/Reb./Rebas.; handwriting is often read as Rob.), Protesereparasjon {y} (rep./reparasjon/sprekk/knekt/brukket protese, Rep. PO/PU/HO/HU, klammerreparasjon/klammer rep), Utvidelse {x} (utvide/utvidelse/utvidet PO/PU/protese, påsett/påsetting av tann X, nye tenner i fronten – x = the added tooth/teeth if written), Påsetting av klammer {x} (ny klammer/nytt klammer/påsetting av klammer/flytte klammer til X – x = the clasp tooth if written, else null). Several repairs on one slip = several works, each with its OWN jaw or tooth, e.g. Reb HO + ny klammer 34 på PU = Rebasering {y} y=okj + Påsetting av klammer {x} x=34. Jaw from the prosthesis code: HO/PO/overkjeve = okj, HU/PU/underkjeve = ukj. A Reb/Rob prefix before HO/HU/PO/PU means Rebasering, never a new HO/HU/PO/PU. A tooth being added (påsett tann 36 på PU) is Utvidelse 36 even when a clasp is also moved or added; the clasp is its own Påsetting av klammer {x} work (påsetting av tann 36 + flytte klammer til 35 = Utvidelse {x} x=36 + Påsetting av klammer {x} x=35). If the token after påsett av looks like letters (AS, 4S), it is a misread two-digit tooth number (AS=45). Never output a new prosthesis product (HO/HU/PO/PU) or a prosthesis stage for a pure repair order.\n\nSKINNE: Hard bittskinne {y} (bittskinne, hard bittskinne, gnisseskinne, Michigan), Myk bittskinne {y} (myk skinne, myk bittskinne), Myk-hard bittskinne {y} (myk-hard, halvhard, halv-hard, dual laminate), Blekeskinne {y} (blekeskinne, bleaching tray – one or both jaws exactly as written), Snorkeskinne okj+ukj (snorkeskinne, apnéskinne, antisnork – always both jaws), Sportskinne / Tannbeskytter (sportskinne, tannbeskytter, hockeyskinne, mouthguard). Use Hard bittskinne {y}, modellfri only if the slip says modellfri. Bite splints (hard, myk, myk-hard) are ALWAYS a single jaw: default okj, ukj only if the slip says the lower jaw.\n\n{y}: okj/ukj/okj+ukj from the slip. overkjeve/overkjeven/OK/over = okj, underkjeve/underkjeven/UK/under = ukj. Use okj+ukj ONLY when both jaws are explicitly written (begge kjever, OK+UK, teeth named in both jaws) – never as a default. Exception: Studiemodell {y} / 3d studiemodell {y} with no jaw written = okj+ukj.\n\nSPAN OVER MIDTLINJEN: tooth spans follow the ARCH order (18..11 then 21..28; 48..41 then 31..38), never numeric min-max. FDI 33,32,31,41,42,43 = span 33-43, NEVER 31-43. A bridge span covers ALL its units from the first to the last tooth in arch order, pontics included (crowns 14, 16 + pontic 15 = 14-16).\n\nGRUPPE PRIVATE: if the clinic is private (anything other than Sarpsborg tannklinikk or Fredrikstad tannklinikk), gruppe MUST be null even if a single letter appears somewhere on the slip. On public-clinic slips actively look for gr./gruppe near the patient field (e.g. gruppe D).\n\nINITIALS ALL PARTS: one initial per name part, including middle names: Fredrik Hans Hansen = F.H.H., never F.H.\n\nSTORBYEN: Storbyen Tannklinikk uses an Anatomic Crown chart form. Anatomic Crown: <number> is the tooth (FDI). Material zirkonia=Zirkoniakrone. The highlighted/grey tooth in the jaw diagram is the tooth to make. DS CORE: Crown/Tooth(FDI):27=Krone {x} x=27. REGIO: regio 21 or regio 12-22 means the region being replaced/treated - add only the specified tooth/teeth to the teeth array (FDI), not the whole region. regio 21 = teeth:[21]. VINGER/WINGS: for Etsebro/Maryland bro, put ONLY the replaced/missing tooth in the FDI array (e.g. 21). Attachment/wing teeth (festes på 11, vinger på 11) are NOT FDI teeth. Wire clasp teeth are not FDI teeth either.\n\nSHADE: extract shade code(s) from the Farge field. ONLY these shade systems are valid: Vita Classic (A1, A2, A3, A3,5, A4, B1, B2, B3, B4, C1, C2, C3, C4, D2, D3, D4), Vita Bleach (0M1, 0M2, 0M3) and Vita 3D-Master (e.g. 1M1, 2L1.5, 3M2, 4R2.5). A code like B35 does NOT exist in any system; if you read something invalid, correct it to the nearest valid shade (B35 is most likely A3,5 or B3). Never output a shade that is not a real Vita code. Multiple shades are allowed if the tooth has different shades for different areas (e.g. A3,5 gingivalt, D4 occlusalt gives shade A3,5, D4). Do NOT put full sentences in shade. Detailed colour/effect instructions (krakelleringer, innfarging av fissurer etc) are not shade (they make remarks=SE VEDLEGG). Keep shade mixtures and positions short, as written: A2/A3, A3 cervikalt A2 incisalt. Shade A3,5 must be written A3,5 not A35. If a shade is crossed out / struck through (a line through it) and another shade is written next to it, use ONLY the new (non-struck) shade(s), ignore the crossed-out one. E.g. C2 struck through with C3, C4, 5M1 written beside it = shade C3, C4, 5M1. SHADE TAKEN ELSEWHERE: if the Farge/color field says fargeuttak, fargeuttak hos dere, se foto, tatt hos dere, farge tas hos dere or similar (meaning the shade will be picked at the clinic, not specified here), put that exact short phrase as the shade value (for example, shade becomes Fargeuttak hos dere) and do NOT treat it as a missing shade. This is a complete answer, not something to confirm.\n\nREMARKS: do NOT copy or summarise any note. remarks is only a flag: \"SE VEDLEGG\" if the slip contains ANY written instruction, comment, wish or note beyond the plain data fields (dentist, clinic, patient, dates, work type, teeth, shade, counts) – e.g. Kommentar/Merknad text, handwritten notes, colour/effect wishes, clasp positions, wing teeth, prep or clinical constraints. Otherwise \"--\". When in doubt use \"SE VEDLEGG\". Delivery phrases (gjøres ferdig, leveres, klar til) are dates, not remarks; scan metadata (Shade System, Scanner Model, Order number, Scan Date, License) and printed checkbox labels are not remarks.\n\nUse null/[] for absent. No guessing.";
   var content=images.map(function(img){return{type:"image",source:{type:"base64",media_type:img.mediaType,data:img.base64}};});
   content.push({type:"text",text:prompt});
   var data=await callApi(content);
@@ -1351,6 +1395,7 @@ function showScreen(name){
   else if(name==="review"){var n2=document.querySelector(".nav-btn[data-nav='capture']");if(n2)n2.classList.add("active");}
   else if(name==="detail"||name==="settings"){var n3=document.querySelector(".nav-btn[data-nav='list']");if(n3)n3.classList.add("active");}
   if(name==="kunder"){ mountKunder(); }
+  if(typeof renderFridayBackup==="function")renderFridayBackup();
   window.scrollTo(0,0);
 }
 function setError(msg){var el=document.getElementById("err-bar");if(msg){el.textContent=msg;el.style.display="block";}else el.style.display="none";}
@@ -1372,12 +1417,25 @@ function updateApiMeter(){var el=document.getElementById("api-meter");if(!el)ret
 // ---- Quick "mark as done" for orders that can never auto-complete (Snarest / no date) ----
 function isUndatedOrAsap(o){var ea=endAppt(o);return !ea||ea.asap||!ea.date||yearSuspect(o,ea);}
 function toggleQuickDone(id){var o=orders.filter(function(x){return x.id===id;})[0];if(!o)return;o.status=(orderStatus(o)==="Ferdig")?"I arbeid":"Ferdig";saveOrders();updateNavCount();}
+// ---- «Levert»: hver termin kan hakes av som levert. Siste termin (ferdigstilling) setter også ordren til «Ferdig». ----
+var LEVKEY="sd-levert-start";
+function levStart(){var v=ST_get(LEVKEY);if(!v){v=today();ST_set(LEVKEY,v);}return v;}
+function toggleLevert(id,ai){var o=orders.filter(function(x){return x.id===id;})[0];if(!o)return;var a=(o.appointments||[])[ai];if(!a)return;
+  if(a.levert){delete a.levert;if(a===endAppt(o))o.status="I arbeid";}
+  else{a.levert=today();if(a===endAppt(o))o.status="Ferdig";}
+  saveOrders();updateNavCount();}
+function levertHtml(o,a){var ai=(o.appointments||[]).indexOf(a);if(ai<0||a.asap||!a.date)return "";var on=!!a.levert;
+  return '<span data-lev="'+esc(o.id)+'|'+ai+'" role="button" style="display:inline-block;font-size:13px;font-weight:700;padding:9px 12px;border-radius:9px;cursor:pointer;white-space:nowrap;flex-shrink:0;border:1.5px solid '+(on?"#1B6B33":"#B9B4A6")+';background:'+(on?"#BFE6C6":"#fff")+';color:'+(on?"#1B6B33":"#5A5F5B")+';">'+(on?"✓ Levert":"Levert?")+'</span>';}
+// Terminer som er passert uten å være haket av (fra dagen funksjonen ble tatt i bruk, siste 31 dager)
+function notDelivered(){var st=levStart(),t=today(),out=[];orders.forEach(function(o){if(o.status==="Ferdig")return;(o.appointments||[]).forEach(function(a){
+  if(a.date&&!a.asap&&!a.levert&&a.date<t&&a.date>=st&&apptDays(t,a.date)<=31)out.push({o:o,a:a});});});
+  return out.sort(function(p,q){return p.a.date.localeCompare(q.a.date);});}
 function qdoneHtml(o){
   if(!isUndatedOrAsap(o))return "";
   var done=orderStatus(o)==="Ferdig";
   return '<span class="qdone" data-done="'+esc(o.id)+'" role="button" style="display:inline-block;margin-top:8px;font-size:12px;font-weight:600;padding:5px 11px;border-radius:8px;cursor:pointer;white-space:nowrap;border:1px solid '+(done?"#1B6B33":"#C7B15A")+';background:'+(done?"#BFE6C6":"#fff")+';color:'+(done?"#1B6B33":"#6B5A16")+';">'+(done?"\u2611 Ferdig":"\u2610 Merk ferdig")+'</span>';
 }
-function updateNavCount(){var nb=document.getElementById("nav-list");if(nb)nb.textContent="Ordrer ("+orders.length+")";if(typeof updateStorageMeter==="function")updateStorageMeter();if(typeof updateApiMeter==="function")updateApiMeter();}
+function updateNavCount(){var nb=document.getElementById("nav-list");if(nb)nb.textContent="Ordrer ("+orders.length+")";var np=document.getElementById("nav-pag");if(np)np.textContent="Pågående ("+pagOrders().length+")";if(typeof updateStorageMeter==="function")updateStorageMeter();if(typeof updateApiMeter==="function")updateApiMeter();}
 function confirm2(msg,okLabel,onOk){
   document.getElementById("confirm-msg").textContent=msg;
   document.getElementById("confirm-ok").textContent=okLabel||"Ja";
@@ -1416,13 +1474,16 @@ function fdiGridHtml(teeth,readOnly){
 
 // Slip HTML
 // Pakke 4: neste trinn / prøver under hovedterminen. Tomt felt = linje som fylles ut for hånd.
-function stageLinesHtml(list,fz){
+function stageLinesHtml(list,fz,plain){
   if(!list||!list.length)return "";
   function ul(w){return '<span style="display:inline-block;border-bottom:1.2px solid #444;width:'+w+'px;height:14px;vertical-align:bottom;"></span>';}
-  var h='<div style="margin-top:8px;border-top:1px dashed #BBB;padding-top:4px;">';
+  var h=plain?'<div style="margin-top:4px;">':'<div style="margin-top:8px;border-top:1px dashed #BBB;padding-top:4px;">';
+  var rp=plain?7:4;
   list.forEach(function(a){
     var v=a.asap?'Snarest':a.date?esc(weekdayNo(a.date).slice(0,3)+" "+fmtDate(a.date))+(a.time?' kl. '+esc(a.time):' kl. '+ul(46)):ul(118)+' kl. '+ul(46);
-    h+='<div style="display:flex;align-items:flex-end;padding:4px 0;"><div style="width:172px;flex-shrink:0;white-space:nowrap;font-size:'+fz(13.5)+';font-weight:600;color:#333;">'+esc(a.label||"Prøve")+'</div><div class="mono" style="font-size:'+fz(14)+';flex:1;">'+v+'</div></div>';
+    // langt navn (f.eks. «Bittvoll OKJ / Skjelettprøve m/ bittvoll UKJ»): navnet på egen linje, datolinjen rett under
+    if((a.label||"").length>26)h+='<div style="padding:'+rp+'px 0;"><div style="white-space:nowrap;font-size:'+fz(13.5)+';font-weight:600;color:#333;">'+esc(a.label)+'</div><div style="display:flex;align-items:flex-end;"><div style="width:172px;flex-shrink:0;"></div><div class="mono" style="font-size:'+fz(14)+';flex:1;">'+v+'</div></div></div>';
+    else h+='<div style="display:flex;align-items:flex-end;padding:'+rp+'px 0;"><div style="width:172px;flex-shrink:0;white-space:nowrap;font-size:'+fz(13.5)+';font-weight:600;color:#333;">'+esc(a.label||"Prøve")+'</div><div class="mono" style="font-size:'+fz(14)+';flex:1;">'+v+'</div></div>';
   });
   return h+'</div>';
 }
@@ -1447,14 +1508,21 @@ function slipHtml(o,screen,scale){
   h+=frow("Tannlege",o.dentist)+frow("Klinikk",o.practice)+srow("Pasient",patientLine(o),true);
   h+='<div style="display:flex;padding:9px 0;border-bottom:1px solid #DCD8CC"><div class="mono" style="width:130px;font-size:11px;color:#666;letter-spacing:1px;padding-top:3px;text-transform:uppercase;flex-shrink:0;">ARBEID</div><div style="flex:1;">';
   // feste (kombinasjonsarbeid) står på samme linje som protesen: «Vitalliumskjelett ukj · Sliderfeste 35»
-  var _wl=[];if(o.works&&o.works.length)worksOrdered(o).forEach(function(w){var t=buildWorkText(w)||"–",m=w.template&&!w.free?PRODMETA[w.template]:null;
+  var _wl=[];if(o.works&&o.works.length)worksOrdered(o).forEach(function(w){var t=workText(o,w)||"–",m=w.template&&!w.free?PRODMETA[w.template]:null;
     if(m&&m.kat==="protese"&&m.rolle==="tillegg"&&_wl.length)_wl[_wl.length-1]+=" · "+t;else _wl.push(t);});
   _wl.forEach(function(t){h+='<div style="font-size:'+fz(17)+';font-weight:600;margin-bottom:2px;">'+esc(t)+'</div>';});
   if(!_wl.length)h+='<div style="font-size:'+fz(17)+';">–</div>';h+='</div></div>';
-  var fdMain=(fa&&fa.asap)?"Snarest":((fa&&fa.date?weekdayNo(fa.date)+" "+fmtDate(fa.date):"")+(fa&&fa.time?" kl. "+esc(fa.time):""));if(!fdMain)fdMain="\u2013";var fdSize=Math.round(Math.max(15,Math.min(30,Math.floor(365/(fdMain.length*0.62))))*scale);var _stg=!!(fa&&fa.label&&fa.label!=="Ferdigstilling");h+='<div style="padding:12px 0;border-bottom:1px solid #DCD8CC;"><div class="mono" style="font-size:11px;color:#666;font-weight:600;letter-spacing:1px;">'+(_stg?"TERMIN":"FERDIGSTILLING")+'</div>'+'<div class="mono" style="font-size:'+fdSize+'px;font-weight:600;color:'+(_stg?'#111':SIGNAL)+';line-height:1.15;white-space:nowrap;margin-top:2px;">'+fdMain+'</div>'+(!fa||(!fa.date&&!fa.asap)?'<div style="font-size:13px;font-weight:600;color:'+SIGNAL+';margin-top:6px;">&#9888; Dato ikke oppgitt &ndash; kontakt klinikken</div>':'')+stageLinesHtml((fa&&fa.label==="Plasseringsavtrykk"?[fa]:[]).concat(others),fz)+'</div>';
+  var fdMain=(fa&&fa.asap)?"Snarest":((fa&&fa.date?weekdayNo(fa.date)+" "+fmtDate(fa.date):"")+(fa&&fa.time?" kl. "+esc(fa.time):""));if(!fdMain)fdMain="\u2013";var fdSize=Math.round(Math.max(15,Math.min(30,Math.floor(365/(fdMain.length*0.62))))*scale);var _stg=!!(fa&&fa.label&&STAGE_ORDER.indexOf(isBvLabel(fa.label)?"Bittvoll":fa.label)>=0&&fa.label!=="Ferdigstilling");
+  if(_stg){
+    // Trinnvis arbeid: ingen stor dato – første termin står i listen sammen med de neste trinnene (som fylles ut for hånd)
+    h+='<div style="padding:12px 0;border-bottom:1px solid #DCD8CC;"><div class="mono" style="font-size:11px;color:#666;font-weight:600;letter-spacing:1px;">TERMINER</div>'+stageLinesHtml([fa].concat(others),fz,true)+'</div>';
+  } else {
+  h+='<div style="padding:12px 0;border-bottom:1px solid #DCD8CC;"><div class="mono" style="font-size:11px;color:#666;font-weight:600;letter-spacing:1px;">'+(_stg?"TERMIN":"FERDIGSTILLING")+'</div>'+'<div class="mono" style="font-size:'+fdSize+'px;font-weight:600;color:'+(_stg?'#111':SIGNAL)+';line-height:1.15;white-space:nowrap;margin-top:2px;">'+fdMain+'</div>'+(!fa||(!fa.date&&!fa.asap)?'<div style="font-size:13px;font-weight:600;color:'+SIGNAL+';margin-top:6px;">&#9888; Dato ikke oppgitt &ndash; kontakt klinikken</div>':'')+stageLinesHtml(others,fz)+'</div>';
+  }
   // Pakke 4: underlag og antall på én linje (gir plass til trinndatoene)
   h+=srow("Underlag",o.kind==="scan"?"Scan":(antallLine(o)!=="–"?antallLine(o):"Avtrykk"));
   h+='<div style="display:flex;padding:9px 0;border-bottom:1px solid #DCD8CC"><div class="mono" style="width:130px;font-size:11px;color:#666;letter-spacing:1px;padding-top:3px;text-transform:uppercase;flex-shrink:0;">Merknader</div><div class="slip-merk" style="font-size:'+fz(15)+';flex:1;">'+merkHtml(o.remarks,fz)+'</div></div>';
+  if(Array.isArray(o.wishes)&&o.wishes.length)h+='<div style="display:flex;padding:8px 0;border-bottom:1px solid #DCD8CC"><div class="mono" style="width:130px;font-size:11px;color:#666;letter-spacing:1px;padding-top:3px;text-transform:uppercase;flex-shrink:0;">Kunde&oslash;nske</div><div style="font-size:'+fz(14)+';font-weight:700;flex:1;line-height:1.3;">'+o.wishes.map(function(n){return '<div>&#9733; '+esc(n)+'</div>';}).join("")+'</div></div>';
   h+=srow("Farge",o.shade,true,true,!needsFdi(o));
   if(needsFdi(o))h+='<div style="padding:12px 0;border-top:none;"><div class="mono" style="font-size:11px;color:#666;letter-spacing:1px;margin-bottom:8px;">FDI</div>'+fdiGridHtml(o.teeth||[],true)+'</div>';
   h+='</div>';return h;
@@ -1464,7 +1532,7 @@ function slipHtml(o,screen,scale){
 // Lagrer nøyaktig samme ordrestruktur som før (works[] med mal + tann/kjeve, appointments[]);
 // kortene er bare et nytt grensesnitt oppå. Utskrift, læringslogg og MDR får samme data som før.
 var RV_STEPS=["kunde","pasient","mottatt","termin","arbeid","detaljer"];
-var RV_LABEL={kunde:"KUNDE / KLINIKK",pasient:"PASIENT",mottatt:"MOTTATT",termin:"TERMIN",arbeid:"ARBEIDETS ART",detaljer:"FARGE · FDI · MERKNAD"};
+var RV_LABEL={kunde:"KUNDE / KLINIKK",pasient:"PASIENT",mottatt:"MOTTATT",termin:"TERMIN",arbeid:"ARBEIDETS ART",detaljer:"FARGE · MERKNAD"};
 var RV={active:"kunde",done:{},qD:"",qC:"",hitsD:[],hitsC:[],opt:{}};
 var RV_VITA=["A1","A2","A3","A3,5","A4","B1","B2","B3","B4","C1","C2","C3","C4","D2","D3","D4"];
 var RV_TOOTH_ROWS=[["18","17","16","15","14","13","12","11","21","22","23","24","25","26","27","28"],["48","47","46","45","44","43","42","41","31","32","33","34","35","36","37","38"]];
@@ -1508,6 +1576,9 @@ function rvMapLegacy(works){
 function rvReset(){
   RV={active:editingId?null:"kunde",done:{},qD:"",qC:"",hitsD:[],hitsC:[],opt:{}};
   if(editingId)RV_STEPS.forEach(function(k){RV.done[k]=true;});
+  // kundeønsker: ny ordre = alle som passer; redigering = de som er lagret på ordren
+  form.wishOff=[];form._wishKeep=null;
+  if(editingId&&Array.isArray(form.wishes)){form._wishKeep=form.wishes.slice();form.wishOff=custRuleHints(form).filter(function(n){return form.wishes.indexOf(n)<0;});}
   if(!form.appointments||!form.appointments.length)form.appointments=[{date:"",time:"",label:"Ferdigstilling",final:true}];
   if(!form.appointments.some(function(a){return a.final;}))form.appointments[0].final=true;
   // Ny avlesning med protesetrinn: sett etikett for terminen og legg til tomme datofelt for de neste trinnene
@@ -1611,12 +1682,13 @@ function rvProtWrite(st){
   form.works=others.concat(out);
   // datofelt for de neste trinnene (tomme = fylles inn senere / linje på seddelen)
   var stages=rvProtStages(isVit,!!st.feste);
-  var labels=stages.map(function(t){return metaOf(t).valg[0];});
-  var allLabels=rvTmpls("protese","trinn").map(function(t){return metaOf(t).valg[0];});
+  var bvl=bvLabel(form.works);
+  var labels=stages.map(function(t){return (t==="Bittvoll {y}"||t==="Skjelettprøve m/ bittvoll {y}")?bvl:metaOf(t).valg[0];});
+  var allLabels=rvTmpls("protese","trinn").map(function(t){return metaOf(t).valg[0];}).concat([bvl]);
   var idx=stages.indexOf(trinnT),later=idx>=0?labels.slice(idx+1):[];
   // Bittvoll <-> Skjelettprøve m/ bittvoll byttes (dato følger med) når typen endres til/fra Vitallium
   normStageAppts(form.works,form.appointments);
-  form.appointments=form.appointments.filter(function(a){return a.final||allLabels.indexOf(a.label)<0||later.indexOf(a.label)>=0;});
+  form.appointments=form.appointments.filter(function(a){return a.final||(allLabels.indexOf(a.label)<0&&!isBvLabel(a.label))||later.indexOf(a.label)>=0;});
   later.forEach(function(l){if(!form.appointments.some(function(a){return a.label===l&&!a.final;}))form.appointments.push({date:"",time:"",label:l,final:false});});
   normStageAppts(form.works,form.appointments);
   // terminen øverst gjelder trinnet som bestilles nå – etiketten på seddelen skal si hvilket
@@ -1652,10 +1724,10 @@ function rvMissing(k){
       if(tmplNeedsY(w.template)&&!w.y)m.push((kat==="protese"?"Protese":n)+": kjeve er ikke valgt"); // protese og trinn deler kjeve
       if(tmplNeedsX(w.template)&&!(w.x||"").trim()){var mt=metaOf(w.template);
         m.push(n+": "+(mt.kat==="protese"&&mt.rolle==="tillegg"?"patrise på tann er ikke fylt inn":"tann/tenner er ikke fylt inn"));}
-    });}
+    });
+    if(f.works.length&&needsFdi(f)&&!(f.teeth||[]).length)m.push("Ingen tenner markert i FDI-skjemaet");}
   if(k==="detaljer"){var fn=rvFargeNeeded(),dn=needsFdi(f);
     if(fn&&!(f.shade||"").trim())m.push("Farge mangler");
-    if(dn&&!(f.teeth||[]).length)m.push("Ingen tenner markert i FDI-skjemaet");
     if(f.merk==null&&!(f.remarks||"").trim())m.push("Merknad: velg «SE VEDLEGG» eller «--»");}
   return m.filter(function(x,i){return m.indexOf(x)===i;});
 }
@@ -1665,10 +1737,9 @@ function rvCheck(k){
   if(k==="pasient"){if(!f.patientInitials&&!f.patientNumber)r.warn="Ingen initialer eller pasientnr.";}
   if(k==="mottatt"){r.ok=f.kind==="scan"||(f.antallAvtrykk!==""&&f.antallAvtrykk!=null);if(!r.ok)r.warn="Antall ikke talt";}
   if(k==="termin"){var a=f.appointments[rvFinal()];r.ok=!!(a&&(a.asap||a.date));if(!r.ok)r.warn="Ingen dato";else{var yw=rvYear();if(yw)r.warn=yw.far?"Årstall?":"Ukedag?";}}
-  if(k==="arbeid"){r.ok=f.works.length>0&&f.works.every(rvWorkValid);if(!r.ok){var mm=rvMissing("arbeid");r.warn=mm.length?"Mangler: "+mm[0]+(mm.length>1?" (+"+(mm.length-1)+")":""):"Ingen arbeid";}}
+  if(k==="arbeid"){r.ok=f.works.length>0&&f.works.every(rvWorkValid)&&!(needsFdi(f)&&!(f.teeth||[]).length);if(!r.ok){var mm=rvMissing("arbeid");r.warn=mm.length?"Mangler: "+mm[0]+(mm.length>1?" (+"+(mm.length-1)+")":""):"Ingen arbeid";}}
   if(k==="detaljer"){var fn=rvFargeNeeded(),dn=needsFdi(f);
     if(fn&&!(f.shade||"").trim()){r.ok=false;r.warn="Farge mangler";}
-    else if(dn&&!(f.teeth||[]).length){r.ok=false;r.warn="Tenner mangler";}
     else if(f.merk==null&&!(f.remarks||"").trim()){r.ok=false;r.warn="Merknad";}}
   return r;
 }
@@ -1682,8 +1753,8 @@ function rvValue(k){
   if(k==="mottatt"){var s=fmtDate(f.receivedDate)+" · "+(f.kind==="scan"?"Scan":"Avtrykk");if(f.kind==="avtrykk"){if(f.disinfected)s+=" · desinf.";var c=antallLine(f);s+=" · "+(c==="–"?"antall ikke talt":c);}return s;}
   if(k==="termin"){var a=f.appointments[rvFinal()];if(!a)return "–";if(a.asap)return "Snarest";if(!a.date)return "– ingen dato –";var d=rvDays(a.date,f.receivedDate||today());var later=f.appointments.filter(function(x){return !x.final;}).length;
     return (a.label&&a.label!=="Ferdigstilling"?a.label+": ":"")+weekdayNo(a.date).slice(0,3)+" "+fmtDate(a.date)+(a.time?" kl. "+a.time:"")+" · "+(d===0?"i dag":d>0?"om "+d+" dager":"for "+(-d)+" dager siden")+(later?" · +"+later:"");}
-  if(k==="arbeid")return f.works.length?f.works.map(function(w){return buildWorkText(w)||"[velg]";}).join(" + "):"– ingen –";
-  if(k==="detaljer"){var parts=[];if(rvFargeNeeded()||f.shade)parts.push(f.shade||"[farge]");if(needsFdi(f))parts.push((f.teeth||[]).length?f.teeth.join(", "):"[tenner]");parts.push(f.merk==="vedlegg"?"SE VEDLEGG":f.merk==="none"?"--":"(gammel merknad)");return parts.join(" · ");}
+  if(k==="arbeid")return f.works.length?f.works.map(function(w){return workText(f,w)||"[velg]";}).join(" + ")+(needsFdi(f)?" · tenner "+((f.teeth||[]).length?f.teeth.join(", "):"[mangler]"):""):"– ingen –";
+  if(k==="detaljer"){var parts=[];if(rvFargeNeeded()||f.shade)parts.push(f.shade||"[farge]");parts.push(f.merk==="vedlegg"?"SE VEDLEGG":f.merk==="none"?"--":"(gammel merknad)");return parts.join(" · ");}
   return "";
 }
 function rvAiMerk(){var ai=form._aiRaw;if(!ai)return null;var rm=String(ai.remarks==null?"":ai.remarks).trim();return (!rm||/^[-–—\s]+$/.test(rm)||/^(null|ingen|none)$/i.test(rm))?"none":"vedlegg";}
@@ -1697,7 +1768,7 @@ function rvQuote(k){
   if(k==="termin")return q(Q.dates)||(ai.appointments||[]).map(function(a){return q((a.weekday?a.weekday+" ":"")+(a.date||"")+(a.time?" "+a.time:"")+(a.asap?" snarest":""));}).join("  ")||"(ingen dato lest)";
   if(k==="arbeid")return q(Q.works)||(ai.works||[]).map(function(w){return q(w.original||w.template);}).join("  ")||"(ingen arbeid lest)";
   if(k==="detaljer"){var rm=String(ai.remarks||"").trim(),none=!rm||/^[-–—\s]+$/.test(rm);
-    return [Q.shade?"Farge "+q(Q.shade):(ai.shade?"Farge "+q(ai.shade):""),Q.teeth?"FDI "+q(Q.teeth):((ai.teeth||[]).length?"FDI "+q(ai.teeth.join(" ")):""),none?"ingen merknad funnet":"merknad på seddelen → SE VEDLEGG"].filter(Boolean).join(" · ");}
+    return [Q.shade?"Farge "+q(Q.shade):(ai.shade?"Farge "+q(ai.shade):""),none?"ingen merknad funnet":"merknad på seddelen → SE VEDLEGG"].filter(Boolean).join(" · ");}
   return "";
 }
 // ---------- render ----------
@@ -1801,6 +1872,9 @@ function rvBody(k){
       else h+=rvWorkCard(g.i);
     });
     h+='<button type="button" data-act="w-add" style="height:44px;padding:0 16px;border-radius:10px;border:1px dashed #9AA3AE;background:#fff;color:'+NAVY+';font-size:14px;font-weight:600;cursor:pointer;margin-top:4px;">+ Legg til arbeid</button>';
+    // FDI-skjemaet hører til arbeidet: vises bare når arbeidet trenger tenner (krone, bro, implantat …)
+    if(needsFdi(f)){var tOk=!!(f.teeth||[]).length;
+      h+='<div style="margin-top:14px;padding-top:12px;border-top:1px solid #EEE8DA;"><div style="display:flex;align-items:center;gap:8px;margin-bottom:8px;"><span class="mono" style="font-size:11px;letter-spacing:1.2px;color:'+MUTED+';">FDI – TENNER</span><span class="mono" style="font-size:11px;font-weight:600;border-radius:6px;padding:2px 7px;'+(tOk?'background:#E4EEE6;color:#2F6B3A;':'background:#FBF4DD;color:'+AMBER+';')+'">'+(tOk?"✓":"mangler")+'</span></div>'+fdiGridHtml(f.teeth||[],false)+'</div>';}
   }
   if(k==="detaljer"){
     var fn=rvFargeNeeded(),dn=needsFdi(f),cats=[];f.works.forEach(function(w){var c=katById(rvKatOfWork(w)).navn.toLowerCase();if(cats.indexOf(c)<0)cats.push(c);});
@@ -1812,11 +1886,10 @@ function rvBody(k){
       +'<input id="i-shade" class="mono" value="'+esc(f.shade)+'" placeholder="Fritekst, f.eks. C3 med 10% A3,5" style="width:100%;box-sizing:border-box;height:40px;border:1px solid #D6CFBE;border-radius:8px;padding:0 10px;font-size:14px;">')
       :'<span style="font-size:14px;color:#9A958B;">Ikke aktuelt for '+esc(cats.join(", ")||"denne ordren")+'</span>';
     h+=sec("FARGE",fn?!!(f.shade||"").trim():null,fargeInner);
-    h+=sec("FDI",dn?!!(f.teeth||[]).length:null,dn?fdiGridHtml(f.teeth||[],false):'<span style="font-size:14px;color:#9A958B;">Ikke aktuelt for '+esc(cats.join(", ")||"denne ordren")+'</span>');
     var merkInner=rvRow(rvChip("SE VEDLEGG",f.merk==="vedlegg","merk:vedlegg",{ai:rvAiMerk()==="vedlegg"})+rvChip("--",f.merk==="none","merk:none",{ai:rvAiMerk()==="none"}),8);
     if(f.merk==null&&(f.remarks||"").trim())merkInner+='<div style="font-size:13px;color:'+MUTED+';margin-bottom:8px;">Gammel merknad beholdes til du velger: «'+esc(f.remarks)+'»</div>';
-    var hints=custRuleHints(f);
-    if(hints.length)merkInner+='<div style="background:#FBF3E3;border:1px solid #E5C97B;border-radius:10px;padding:9px 11px;margin-bottom:8px;"><div style="font-size:12px;font-weight:700;color:#7A5A12;margin-bottom:5px;">&#128161; Fra kundekartei</div>'+hints.map(function(hn,hi){var on=(f.labNote||"").toLowerCase().indexOf(hn.toLowerCase())>=0;return '<div style="display:flex;align-items:center;gap:8px;margin-bottom:4px;"><span style="flex:1;font-size:13px;color:#7A5A12;">'+esc(hn)+'</span>'+(on?'<span style="font-size:12px;color:#7A5A12;">lagt til ✓</span>':'<button type="button" data-act="crhint:'+hi+'" class="btn-sm" style="background:#9A6A14;color:#fff;border:none;padding:5px 11px;">Legg til</button>')+'</div>';}).join("")+'</div>';
+    var hints=rvWishList();
+    if(hints.length)merkInner+='<div style="background:#FBF3E3;border:1px solid #E5C97B;border-radius:10px;padding:9px 11px;margin-bottom:8px;"><div style="font-size:12px;font-weight:700;color:#7A5A12;margin-bottom:6px;">&#9733; Kundeønsker for '+esc(f.dentist||"kunden")+' – skrives på seddelen (trykk for å ta bort)</div>'+hints.map(function(hn,hi){var on=(f.wishOff||[]).indexOf(hn)<0;return '<button type="button" data-act="wish:'+hi+'" style="display:block;width:100%;text-align:left;margin-bottom:5px;padding:9px 11px;border-radius:8px;font-size:14px;font-weight:600;cursor:pointer;'+(on?'background:#9A6A14;color:#fff;border:1px solid #9A6A14;':'background:#fff;color:#9A958B;border:1px dashed #C9C2B0;text-decoration:line-through;')+'">'+(on?"✓ ":"")+esc(hn)+'</button>';}).join("")+'</div>';
     merkInner+='<input id="rv-labnote" value="'+esc(f.labNote||"")+'" placeholder="Eget notat fra laben (valgfritt)" style="width:100%;box-sizing:border-box;height:40px;border:1px solid #D6CFBE;border-radius:8px;padding:0 10px;font-size:14px;margin-bottom:6px;">';
     merkInner+='<input id="i-klaring" value="'+esc(f.klaring)+'" placeholder="Avklaring med kunden (rød advarsel)" style="width:100%;box-sizing:border-box;height:40px;border:1px solid '+(f.klaring?SIGNAL:'#D6CFBE')+';border-radius:8px;padding:0 10px;font-size:14px;">';
     h+=sec("MERKNAD",f.merk!=null||!!(f.remarks||"").trim(),merkInner);
@@ -1836,6 +1909,14 @@ function rvHitsCHtml(){
   return '<div style="display:flex;flex-wrap:wrap;gap:8px;">'+RV.hitsC.map(function(c,i){return rvChip(c,false,"clin:"+i,{small:true});}).join("")+'</div>';
 }
 // generisk arbeidskort (krone, bro, implantat, skinne, modell, annet)
+// Forslag fra tidligere ordrer: hva pleier denne tannlegen å bestille i samme hovedkategori?
+function rvUsual(kat){
+  var d=(form.dentist||"").trim();if(!d||!kat)return null;var cnt={},tot=0;
+  orders.forEach(function(o){if(o.dentist!==d||o.id===editingId)return;(o.works||[]).forEach(function(w){
+    if(!w||w.free||!w.template||!PRODMETA[w.template])return;var m=PRODMETA[w.template];if(m.kat!==kat||m.rolle||m.skjult)return;cnt[w.template]=(cnt[w.template]||0)+1;tot++;});});
+  var top=Object.keys(cnt).sort(function(a,b){return cnt[b]-cnt[a];})[0];
+  if(!top||tot<3||cnt[top]/tot<0.6||catalog.indexOf(top)<0)return null;return {t:top,n:cnt[top],tot:tot};
+}
 function rvWorkCard(wi){
   var w=form.works[wi],kat=rvKatOfWork(w),h='<div style="background:#FBFAF6;border:1px solid #E3DCCB;border-radius:10px;padding:12px;margin-bottom:10px;">';
   h+='<div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:6px;">'+rvSub("Hovedkategori").replace("margin-bottom:5px","margin-bottom:0")+'<button type="button" data-act="w-del:'+wi+'" style="color:'+SIGNAL+';font-size:13px;cursor:pointer;">✕ Fjern</button></div>';
@@ -1847,6 +1928,8 @@ function rvWorkCard(wi){
     if(w.free)h+='<input data-wft="'+wi+'" value="'+esc(w.freeText)+'" placeholder="Beskrivelse" style="width:100%;box-sizing:border-box;height:44px;border:1px solid #D6CFBE;border-radius:8px;padding:0 10px;font-size:15px;margin-bottom:8px;">';
   } else {
     var dims=katById(kat).dims,tl2=rvTmpls(kat,""),cur=(w.template&&metaOf(w.template).kat===kat&&!metaOf(w.template).skjult&&!metaOf(w.template).rolle)?metaOf(w.template).valg.slice():(w._valg||[]).slice();
+    var us=(kat==="krone"||kat==="bro"||kat==="implkrone"||kat==="implbro"||kat==="skinne")?rvUsual(kat):null;
+    if(us&&us.t!==w.template)h+='<div style="display:flex;align-items:center;gap:10px;background:#FBF3E3;border:1px solid #E5C97B;border-radius:10px;padding:8px 11px;margin-bottom:10px;"><span style="flex:1;font-size:13px;color:#7A5A12;">&#128161; '+esc(form.dentist)+' bestiller vanligvis <b>'+esc(metaOf(us.t).valg.filter(function(v){return v&&v!=="–";}).join(" · "))+'</b> ('+us.n+' av '+us.tot+' tidligere)</span><button type="button" data-act="w-sug:'+wi+'" class="btn-sm" style="background:#9A6A14;color:#fff;border:none;padding:7px 12px;">Bruk</button></div>';
     if(w.template&&metaOf(w.template).skjult)h+='<div style="font-size:13px;color:'+AMBER+';margin-bottom:8px;">Gammel mal: «'+esc(buildWorkText(w))+'» – velg på nytt for å endre.</div>';
     RV.opt[wi]=[];
     for(var d=0;d<dims.length;d++){
@@ -1860,7 +1943,7 @@ function rvWorkCard(wi){
     }
     if(w.template&&!metaOf(w.template).skjult){
       if(tmplNeedsY(w.template)){var en=metaOf(w.template).enKjeve;h+=rvSub("Kjeve")+rvRow([["okj","OKJ"],["ukj","UKJ"],["okj+ukj","Begge"]].map(function(j){return rvChip(j[1],w.y===j[0],"w-jaw:"+wi+":"+j[0],{dis:en&&j[0]==="okj+ukj"});}).join("")+(!w.y?'<span style="font-size:13px;font-weight:600;color:'+AMBER+';">← Må velges</span>':"")+(en?'<span style="font-size:13px;color:'+AMBER+';">Bittskinne: alltid én kjeve.</span>':''));}
-      if(tmplNeedsX(w.template))h+=rvSub("Tann / tenner")+rvRow('<input data-wx="'+wi+'" value="'+esc(w.x)+'" placeholder="f.eks. 36 eller 24-26" style="width:200px;height:44px;border:'+((w.x||"").trim()?'1px solid #D6CFBE':'2px solid '+GOLD)+';border-radius:8px;padding:0 10px;font-size:16px;" class="mono"><span style="font-size:12px;color:'+MUTED+';">eller marker i FDI-skjemaet (punkt 6)</span>');
+      if(tmplNeedsX(w.template))h+=rvSub("Tann / tenner")+rvRow('<input data-wx="'+wi+'" value="'+esc(w.x)+'" placeholder="f.eks. 36 eller 24-26" style="width:200px;height:44px;border:'+((w.x||"").trim()?'1px solid #D6CFBE':'2px solid '+GOLD)+';border-radius:8px;padding:0 10px;font-size:16px;" class="mono"><span style="font-size:12px;color:'+MUTED+';">eller marker i FDI-skjemaet nedenfor</span>');
       if(kat==="bro"&&catalog.indexOf("Skjelettprøve {x}")>=0){
         var sk=rvSkjFor(w);h+=rvSub("Skjelettprøve")+rvRow(rvChip("Nei",!sk,"w-skj:"+wi+":0")+rvChip("Ja",!!sk,"w-skj:"+wi+":1"));
         if(sk){var aj=-1;form.appointments.forEach(function(a,j){if(a.label==="Skjelettprøve"&&aj<0)aj=j;});
@@ -1890,7 +1973,7 @@ function rvProtCard(){
   RV.opt.pstages=stages;
   var cur=st.trinn==="Bittvoll {y}"&&isVit?"Skjelettprøve m/ bittvoll {y}":st.trinn;
   h+=rvSub("Trinn som bestilles nå")+rvRow(stages.map(function(t,si){return rvChip(metaOf(t).valg[0],cur===t,"p-trinn:"+si);}).join(""));
-  var lines=form.works.filter(function(w){return rvKatOfWork(w)==="protese"&&w.template;}).map(buildWorkText);
+  var lines=form.works.filter(function(w){return rvKatOfWork(w)==="protese"&&w.template;}).map(function(w){return workText(form,w);});
   if(lines.length)h+='<div class="mono" style="font-size:14px;font-weight:600;color:'+NAVY+';background:#F7F4EC;border:1px solid #E3DCCB;border-radius:8px;padding:8px 12px;">'+lines.map(esc).join("<br>")+'</div>';
   return h+'</div>';
 }
@@ -1922,7 +2005,7 @@ function rvAct(a){
   if(c==="upd-nei")reviewUpdateCand=null;
   if(c==="link"){var id=a.slice(5),li=f.linkedOrders||[];f.linkedOrders=li.indexOf(id)>=0?li.filter(function(x){return x!==id;}):li.concat([id]);}
   // kunde
-  if(c==="dent"||c==="dent-free"){var n=c==="dent"?RV.hitsD[+p[1]]:RV.qD.trim();if(!n)return;f.dentist=n;var mcd=MULTI_CLINIC_DENTISTS[n];f.practice=DCLINIC[n]?DCLINIC[n]:(mcd?(mcd.clinics.indexOf(f.practice)>=0?f.practice:""):f.practice);rvRestoreGruppe();RV.qD="";RV.done.kunde=true;RV.active=rvNext();}
+  if(c==="dent"||c==="dent-free"){var n=c==="dent"?RV.hitsD[+p[1]]:RV.qD.trim();if(!n)return;var _prevD=f.dentist;f.dentist=n;var mcd=MULTI_CLINIC_DENTISTS[n];f.practice=DCLINIC[n]?DCLINIC[n]:(mcd?(mcd.clinics.indexOf(f.practice)>=0?f.practice:""):((_prevD&&_prevD!==n&&DCLINIC[_prevD]===f.practice)?"":f.practice));rvRestoreGruppe();RV.qD="";}
   if(c==="clin"){f.practice=RV.hitsC[+p[1]]||f.practice;RV.qC="";rvRestoreGruppe();}
   if(c==="clin-mc"){var mc=MULTI_CLINIC_DENTISTS[f.dentist];var lst=mc.clinics.filter(function(x){return x!==f.practice;});f.practice=lst[+p[1]]||f.practice;rvRestoreGruppe();}
   // pasient
@@ -1932,7 +2015,7 @@ function rvAct(a){
   if(c==="recv")f.receivedDate=p[1];
   if(c==="kind"){f.kind=p[1];if(f.kind==="scan"){f.disinfected=false;}}
   if(c==="desinf")f.disinfected=!f.disinfected;
-  if(c==="combo"){var cb=[["1","0"],["2","0"],["2","1"]][+p[1]];f.antallAvtrykk=cb[0];f.antallIndeks=cb[1]==="0"?"":cb[1];f.antallModeller="";RV.done.mottatt=true;RV.active=rvNext();}
+  if(c==="combo"){var cb=[["1","0"],["2","0"],["2","1"]][+p[1]];f.antallAvtrykk=cb[0];f.antallIndeks=cb[1]==="0"?"":cb[1];f.antallModeller="";}
   if(c==="cnt")f[p[1]]=p[2]==="0"&&p[1]!=="antallAvtrykk"?"":p[2];
   // termin
   if(c==="asap"){var fa=f.appointments[rvFinal()];fa.asap=!fa.asap;if(fa.asap){fa.date="";fa.time="";}}
@@ -1945,6 +2028,7 @@ function rvAct(a){
   if(c==="w-cat"){var wi=+p[1],kat=p[2],w0=f.works[wi];
     if(kat==="protese"||kat==="reparasjon"){f.works.splice(wi,1);if(!f.works.some(function(w){return rvKatOfWork(w)===kat;}))f.works.push({template:"",_kat:kat,free:false,freeText:"",x:"",y:"",original:""});}
     else{var x=w0.x;f.works[wi]={template:"",_kat:kat,_valg:[],free:false,freeText:"",x:x,y:"",original:w0.original||""};}}
+  if(c==="w-sug"){var ws=f.works[+p[1]],us2=ws?rvUsual(rvKatOfWork(ws)):null;if(us2){ws.template=us2.t;ws.free=false;delete ws._valg;delete ws._kat;if(!tmplNeedsY(us2.t))ws.y="";if(!tmplNeedsX(us2.t))ws.x="";}}
   if(c==="w-dim"){var wi2=+p[1],d=+p[2],w=f.works[wi2],kat2=rvKatOfWork(w),v=RV.opt[wi2][d][+p[3]];
     var cur=(w.template&&!metaOf(w.template).skjult&&!metaOf(w.template).rolle&&metaOf(w.template).kat===kat2)?metaOf(w.template).valg.slice():(w._valg||[]).slice();
     cur[d]=v;var dims=katById(kat2).dims,tl=rvTmpls(kat2,"");
@@ -1991,6 +2075,7 @@ function rvAct(a){
   if(c==="shade"){var cs=(f.shade||"").split(/,\s+/).map(function(s){return s.trim();}).filter(Boolean).filter(function(s){return RV_VITA.indexOf(s)>=0;});var v2=p.slice(1).join(":");cs=cs.indexOf(v2)>=0?cs.filter(function(s){return s!==v2;}):cs.concat([v2]);f.shade=cs.join(", ");}
   if(c==="shadesp"){var sp=p.slice(1).join(":");f.shade=f.shade===sp?"":sp;}
   if(c==="merk")f.merk=p[1];
+  if(c==="wish"){var wn=rvWishList()[+p[1]];if(wn){f.wishOff=f.wishOff||[];var wx=f.wishOff.indexOf(wn);if(wx>=0)f.wishOff.splice(wx,1);else f.wishOff.push(wn);}}
   if(c==="crhint"){var hn=custRuleHints(f)[+p[1]];if(hn)f.labNote=((f.labNote||"").trim()?f.labNote.trim()+". ":"")+hn;}
   if(c==="fdi"){var tn=p[1];f.teeth=(f.teeth||[]).indexOf(tn)>=0?f.teeth.filter(function(x){return x!==tn;}):(f.teeth||[]).concat([tn]).sort();rvSyncSingleX();}
   if(/^(w-|p-|r-)/.test(c)){syncTeethFromWorks(f);f.autoKlaring=detectKlaring(f);}
@@ -2029,6 +2114,7 @@ function rvSave(){
   if(f.merk==="vedlegg"||f.merk==="none")f.remarks=(f.merk==="vedlegg"?"SE VEDLEGG":"--")+((f.labNote||"").trim()?" · "+f.labNote.trim():"");
   f.works=f.works.filter(function(w){return w.template||w.free;}).map(function(w){var c={};Object.keys(w).forEach(function(k){if(k.charAt(0)!=="_")c[k]=w[k];});return c;});
   f.appointments=f.appointments.map(function(a){return a;});
+  f.wishes=rvWishList().filter(function(n){return (f.wishOff||[]).indexOf(n)<0;});delete f.wishOff;delete f._wishKeep;
   saveOrder();
 }
 
@@ -2208,7 +2294,7 @@ function renderBackupReminder(){
 function markBackupDone(){
   var maxSeq=orders.reduce(function(m,o){return Math.max(m,o.seq||0);},0);
   ST_set(BKEY,JSON.stringify({ts:Date.now(),seq:maxSeq}));
-  renderBackupReminder();
+  renderBackupReminder();renderFridayBackup();
 }
 function collectImages(){
   // Gather all stored slip photos (IndexedDB, with localStorage fallback) -> Promise<{key:dataUrl}>
@@ -2217,9 +2303,12 @@ function collectImages(){
     return imgs;
   });
 }
+// Innstillinger som følger med i sikkerhetskopien (IKKE API-nøkkel og kode): tannlegeregister, produkter, MDR-trinn, kundenotater og kundeønsker
+var BACKUP_KEYS=[DKEY,CKEY,PMKEY,CATVKEY,WSKEY,NKEY,CRULESKEY,MKEY,ARCHKEY,LEVKEY,"sd-dreg-mari","sd-dreg-christine"];
+function backupSettings(){var o={};BACKUP_KEYS.forEach(function(k){var v=ST_get(k);if(v!=null)o[k]=v;});return o;}
 function buildBackup(){
   // Backup format v2: {format:"sd-ordreflyt-backup", version:2, orders:[...], images:{key:dataUrl}}
-  return collectImages().then(function(imgs){return JSON.stringify({format:"sd-ordreflyt-backup",version:2,exported:Date.now(),orders:orders,images:imgs},null,2);});
+  return collectImages().then(function(imgs){return JSON.stringify({format:"sd-ordreflyt-backup",version:2,exported:Date.now(),orders:orders,settings:backupSettings(),images:imgs},null,2);});
 }
 function openExport(){
   if(!orders.length)return;
@@ -2234,8 +2323,8 @@ function showExportSheet(learnlog){
   document.getElementById("export-title").textContent=learnlog?"Læringslogg":"Sikkerhetskopi";
   document.getElementById("export-hint").textContent=learnlog
     ?"AI-forslag vs. dine korrigeringer – grunnlag for bedre leseregler. Kopier teksten (lim inn i chatten) eller last ned som .txt. Loggen merkes da som sendt."
-    :"Inkluderer ordrer og bilder av seddlene. Last ned filen og lagre den i Filer, iCloud eller Dropbox. Da kan alt hentes inn igjen senere.";
-  document.getElementById("export-download").innerHTML=learnlog?"&#8595; Last ned læringslogg (.txt)":"&#8595; Last ned sikkerhetskopi-fil";
+    :"Inkluderer ordrer, bilder av seddlene og innstillinger (tannleger, kundeønsker, produkter). Trykk knappen og velg «Arkiver i Filer» → iCloud Drive. Da ligger kopien utenfor nettbrettet og kan hentes inn på et annet nettbrett eller en PC med «Importer backup».";
+  document.getElementById("export-download").innerHTML=learnlog?"&#8595; Last ned læringslogg (.txt)":"&#8595; Lagre sikkerhetskopi (Filer / iCloud)";
   var det=document.querySelector("#export-sheet details");if(det)det.open=!!learnlog;
   document.getElementById("export-sheet").style.display="flex";
 }
@@ -2246,6 +2335,17 @@ function downloadBackup(){
 function downloadBackupData(data){
   var d=new Date();var stamp=d.getFullYear()+pad(d.getMonth()+1)+pad(d.getDate())+"-"+pad(d.getHours())+pad(d.getMinutes());
   var fname="sd-ordreflyt-backup-"+stamp+".json";
+  // iPad: delingsarket åpnes direkte – velg «Arkiver i Filer» → iCloud Drive. Da ligger kopien utenfor nettbrettet.
+  try{
+    var file=new File([data],fname,{type:"application/json"});
+    if(navigator.canShare&&navigator.canShare({files:[file]})){
+      navigator.share({files:[file],title:fname}).then(function(){markBackupDone();}).catch(function(e){if(e&&e.name==="AbortError")return;backupViaLink(data,fname);});
+      return;
+    }
+  }catch(e){}
+  backupViaLink(data,fname);
+}
+function backupViaLink(data,fname){
   try{
     var blob=new Blob([data],{type:"application/json"});
     var url=URL.createObjectURL(blob);
@@ -2348,13 +2448,91 @@ function groupLinked(list){
   return groups;
 }
 var expandedCases={};
+// ---- Søk: alle ord må finnes. Rekkefølge på treff: pasientnr. først, så initialer (+ kunde), så arbeid/annet ----
+// «580112» · «kl aas» (initialer K.L. hos tannlege Aas) · «vitallium skjeberg»
+function orderMatch(o,q){
+  var toks=String(q||"").toLowerCase().trim().split(/\s+/).filter(Boolean);if(!toks.length)return 9;
+  var num=String(o.patientNumber||"").toLowerCase(),ini=String(o.patientInitials||"").toLowerCase().replace(/[^a-zæøå]/g,"");
+  var cust=(String(o.dentist||"")+" "+String(o.practice||"")).toLowerCase(),rest=(String(o.id||"")+" "+worksSummary(o)).toLowerCase(),rank=9;
+  for(var i=0;i<toks.length;i++){var t=toks[i],tl=t.replace(/[^a-zæøå]/g,""),r;
+    if(num&&num.indexOf(t)>=0)r=0;
+    else if(ini&&tl&&tl===t.replace(/\./g,"")&&ini.indexOf(tl)===0&&tl.length<=4)r=1;
+    else if(cust.indexOf(t)>=0)r=2;
+    else if(rest.indexOf(t)>=0)r=3;
+    else return -1;
+    if(r<rank)rank=r;}
+  return rank;
+}
+// ---- Pågående: trinnvise arbeider (flere terminer) som ikke er ferdige – før inn neste termin, skriv ut seddel ----
+var _pagQ="";
+function pagOrders(){return orders.filter(function(o){return isStaged(o)&&orderStatus(o)!=="Ferdig";});}
+function renderPagaende(){
+  var pg=document.getElementById("pag-page");if(!pg)return;
+  var q=_pagQ.trim(),list;
+  if(q){list=orders.map(function(o,i){return {o:o,r:orderMatch(o,q),i:i};}).filter(function(x){return x.r>=0;}).sort(function(a,b){return a.r-b.r||a.i-b.i;}).map(function(x){return x.o;}).slice(0,40);}
+  else{list=pagOrders().map(function(o){var na=nextAppt(o);return {o:o,k:(na&&!na.date)?"0":"1"+((na&&na.date)||"9999")};}).sort(function(a,b){return a.k<b.k?-1:a.k>b.k?1:0;}).map(function(x){return x.o;});}
+  var h='<div class="disp" style="font-size:18px;font-weight:600;color:'+TEAL+';margin-bottom:10px;">'+(q?"Søk i alle ordrer":"Pågående arbeider")+'</div>';
+  h+='<input class="inp" id="pag-q" value="'+esc(_pagQ)+'" placeholder="Søk: pasientnr. · initialer + kunde · arbeid" autocomplete="off" autocorrect="off" autocapitalize="off" style="margin-bottom:14px;">';
+  h+='<div id="pag-list">'+pagListHtml(list,q)+'</div>';
+  pg.innerHTML=h;
+  var qi=document.getElementById("pag-q");
+  qi.oninput=function(){_pagQ=qi.value;var q2=_pagQ.trim();renderPagaendeList();};
+  bindPag();
+}
+function renderPagaendeList(){ // bare listen tegnes på nytt, så søkefeltet beholder fokus
+  var q=_pagQ.trim(),list;
+  if(q){list=orders.map(function(o,i){return {o:o,r:orderMatch(o,q),i:i};}).filter(function(x){return x.r>=0;}).sort(function(a,b){return a.r-b.r||a.i-b.i;}).map(function(x){return x.o;}).slice(0,40);}
+  else{list=pagOrders().map(function(o){var na=nextAppt(o);return {o:o,k:(na&&!na.date)?"0":"1"+((na&&na.date)||"9999")};}).sort(function(a,b){return a.k<b.k?-1:a.k>b.k?1:0;}).map(function(x){return x.o;});}
+  var el=document.getElementById("pag-list");if(el){el.innerHTML=pagListHtml(list,q);bindPag();}
+}
+function pagListHtml(list,q){
+  if(!list.length)return '<div style="text-align:center;padding:40px 0;color:'+MUTED+';font-size:15px;">'+(q?"Ingen treff.":"Ingen pågående trinnvise arbeider.")+'</div>';
+  return list.map(function(o){
+    var st=orderStatus(o),na=st!=="Ferdig"?nextAppt(o):null,sBC=st==="Ferdig"?"#BFE6C6":"#FBDF6E",sC=st==="Ferdig"?"#1B6B33":"#5E4A00";
+    var nx=na?(na.date?"Neste: "+(na.label||"Ferdigstilling")+" "+weekdayNo(na.date).slice(0,3).toLowerCase()+" "+fmtDate(na.date)+(na.time?" kl. "+na.time:""):"Neste: "+(na.label||"termin")+" – dato mangler"):"";
+    return '<div style="background:#fff;border:1px solid '+(na&&!na.date?GOLD:"#E3E1D8")+';border-radius:12px;padding:12px 14px;margin-bottom:10px;">'
+      +'<div style="display:flex;justify-content:space-between;align-items:flex-start;gap:10px;"><div style="min-width:0;">'
+      +'<div style="font-size:17px;font-weight:700;color:#1C2823;">'+esc(o.patientNumber||"–")+' · '+esc(o.patientInitials||"?")+'</div>'
+      +'<div style="font-size:15px;font-weight:600;color:'+NAVY+';margin-top:2px;">'+esc(worksSummary(o))+'</div>'
+      +'<div style="font-size:13px;color:'+MUTED+';margin-top:2px;">'+esc(o.dentist||"")+(o.practice?" · "+esc(o.practice):"")+'</div>'
+      +'<div class="mono" style="font-size:11px;color:'+MUTED+';margin-top:2px;">'+esc(o.id)+(o.receivedDate?" · mottatt "+fmtDate(o.receivedDate):"")+'</div>'
+      +(nx?'<div class="mono" style="font-size:13px;font-weight:600;color:'+(na&&!na.date?SIGNAL:TEAL)+';margin-top:5px;">'+esc(nx)+'</div>':'')
+      +'</div><div style="display:flex;flex-direction:column;gap:6px;align-items:flex-end;flex-shrink:0;"><span class="badge" style="background:'+sBC+';color:'+sC+';">'+esc(st)+'</span>'
+      +'<button type="button" class="btn btn-teal" data-pagprint="'+esc(o.id)+'" style="width:auto;padding:10px 14px;font-size:14px;white-space:nowrap;">&#128424;&#65038; Skriv ut</button>'
+      +'<button type="button" class="btn btn-outline" data-pagopen="'+esc(o.id)+'" style="width:auto;padding:8px 14px;font-size:13px;">Åpne</button></div></div>'
+      +stagePanelHtml(o,"pag")+'</div>';
+  }).join("");
+}
+function bindPag(){
+  var pg=document.getElementById("pag-page");if(!pg)return;
+  function byId(id){return orders.filter(function(x){return x.id===id;})[0];}
+  bindStagePanel(pg,function(){updateNavCount();renderPagaendeList();});
+  pg.querySelectorAll("[data-pagopen]").forEach(function(b){b.onclick=function(){var o=byId(b.getAttribute("data-pagopen"));if(o){detailOrder=o;renderDetail();showScreen("detail");}};});
+  pg.querySelectorAll("[data-pagprint]").forEach(function(b){b.onclick=function(){var o=byId(b.getAttribute("data-pagprint"));if(!o)return;
+    function viaDetail(){detailOrder=o;renderDetail();showScreen("detail");var d=document.getElementById("d-print");if(d)d.click();}
+    printSlipPdf(o).then(function(ok){if(!ok)viaDetail();}).catch(viaDetail);};});
+}
+// ---- Fredag: påminnelse om sikkerhetskopi (vises på alle sider til kopien er tatt) ----
+var _friSnooze=false;
+function renderFridayBackup(){
+  var box=document.getElementById("fri-backup");if(!box)return;
+  var isFri=new Date().getDay()===5,doneToday=false;
+  try{var p=JSON.parse(ST_get(BKEY)||"null");if(p&&p.ts){var d=new Date(p.ts),n=new Date();doneToday=d.getFullYear()===n.getFullYear()&&d.getMonth()===n.getMonth()&&d.getDate()===n.getDate();}}catch(e){}
+  if(!isFri||doneToday||_friSnooze||!orders.length){box.style.display="none";return;}
+  box.style.display="block";
+  box.innerHTML='<div style="background:#FBF3E3;border-bottom:1px solid #E5C97B;padding:10px 16px;display:flex;align-items:center;gap:10px;"><span style="font-size:18px;">&#128190;</span><div style="flex:1;font-size:14px;font-weight:600;color:#7A5A12;">Fredag: ta ukens sikkerhetskopi. Ordrene ligger bare på dette nettbrettet.</div>'
+    +'<button id="fri-now" style="background:#9A6A14;color:#fff;border:none;border-radius:8px;padding:9px 14px;font-size:13px;font-weight:600;cursor:pointer;white-space:nowrap;">Ta kopi nå</button>'
+    +'<button id="fri-later" style="background:none;border:none;color:#7A5A12;font-size:13px;cursor:pointer;padding:9px 6px;">Senere</button></div>';
+  document.getElementById("fri-now").onclick=function(){openExport();};
+  document.getElementById("fri-later").onclick=function(){_friSnooze=true;renderFridayBackup();};
+}
 function renderList(){
   var q=(document.getElementById("search-inp")||{value:""}).value.toLowerCase();
   var filtered=orders.filter(function(o){
     if(_listStatusFilter!=="Alle" && orderStatus(o)!==_listStatusFilter)return false;
-    if(!q)return true;
-    return[o.id,o.dentist,o.practice,o.patientInitials,o.patientNumber,worksSummary(o)].filter(Boolean).some(function(s){return String(s).toLowerCase().indexOf(q)>=0;});
+    return orderMatch(o,q)>=0;
   });
+  if(q.trim())filtered=filtered.map(function(o,i){return {o:o,r:orderMatch(o,q),i:i};}).sort(function(a,b){return a.r-b.r||a.i-b.i;}).map(function(x){return x.o;});
   filtered=groupLinked(filtered);
   renderBackupReminder();
   // Status filter chips with counts
@@ -2534,6 +2712,7 @@ function printWeekList(offset){
 // ===== KUNDER (CRM-oversikt per tannlege) =====
 var _kunderNotes=null;
 var _kunderUnlocked=false; // session unlock for the protected area
+var _kunderExtra="",_kunderFilter="";
 var _kunderTab="kunder";   // "kunder" | "statistikk"
 
 function loadKunderNotes(){ if(_kunderNotes)return _kunderNotes; var s=ST_get(NKEY); try{_kunderNotes=s?JSON.parse(s):{};}catch(e){_kunderNotes={};} return _kunderNotes; }
@@ -2541,15 +2720,36 @@ function saveKunderNotes(){ ST_set(NKEY, JSON.stringify(_kunderNotes||{})); }
 var _custRules=null;
 function loadCustRules(){ if(_custRules)return _custRules; var s=ST_get(CRULESKEY); try{_custRules=s?JSON.parse(s):{};}catch(e){_custRules={};} return _custRules; }
 function saveCustRules(){ ST_set(CRULESKEY, JSON.stringify(_custRules||{})); }
-// Return matching customer-rule notes for an order (by dentist + work templates)
+// ===== KUNDEØNSKER: faste ønsker per tannlege, knyttet til alle arbeider, en hovedkategori eller ett produkt =====
+// regel = {scope:"alle" | "kat:<id>" | "tmpl:<mal>", note}. Eldre regler har bare {template, note} (= tmpl).
+function ruleScope(rule){return rule.scope||(rule.template?"tmpl:"+rule.template:"alle");}
+function ruleScopeLabel(rule){var sc=ruleScope(rule);if(sc==="alle")return "Alle arbeider";
+  if(sc.indexOf("kat:")===0)return katById(sc.slice(4)).navn;
+  var t=sc.slice(5),m=PRODMETA[t];return (m&&m.kat==="protese"&&!m.rolle)?m.valg[0]:t.replace(/\s*\{[xy]\}/g,"");}
+function ruleMatches(rule,w){
+  if(!w||w.free||!w.template)return ruleScope(rule)==="alle";
+  var sc=ruleScope(rule),m=PRODMETA[w.template]||null;if(m&&m.rolle==="trinn")return false;
+  if(sc==="alle")return true;
+  if(sc.indexOf("kat:")===0)return !!m&&m.kat===sc.slice(4);
+  var t=sc.slice(5);if(t===w.template)return true;
+  // protese: «HU» gjelder også «HU immediat», «Vitallium» alle vitalliumvarianter
+  var mr=PRODMETA[t];return !!(m&&mr&&m.kat==="protese"&&mr.kat==="protese"&&!m.rolle&&!mr.rolle&&m.valg[0]===mr.valg[0]);
+}
 function custRuleHints(o){
   var r=loadCustRules(); var name=(o&&o.dentist||"").trim(); if(!name||!r[name])return [];
-  var rules=r[name]||[]; var hints=[];
-  (o.works||[]).forEach(function(w){
-    var tpl=(w.template||"");
-    rules.forEach(function(rule){ if(rule.template && rule.template===tpl && rule.note){ if(hints.indexOf(rule.note)<0)hints.push(rule.note); } });
-  });
+  var hints=[];
+  (r[name]||[]).forEach(function(rule){ if(!rule.note)return;
+    if((o.works||[]).some(function(w){return ruleMatches(rule,w);})&&hints.indexOf(rule.note)<0)hints.push(rule.note); });
   return hints;
+}
+// i kontrollen: ønsker som gjelder denne ordren (+ ønsker som alt er lagret på ordren)
+function rvWishList(){var l=custRuleHints(form).slice();(form._wishKeep||[]).forEach(function(n){if(l.indexOf(n)<0)l.push(n);});return l;}
+function scopeOptionsHtml(){
+  var h='<option value="alle">Alle arbeider</option><optgroup label="Hovedkategori">'+KATEGORIER.filter(function(k){return k.id!=="annet";}).map(function(k){return '<option value="kat:'+esc(k.id)+'">'+esc(k.navn)+' (alle)</option>';}).join("")+'</optgroup>';
+  KATEGORIER.forEach(function(k){var l=catalog.filter(function(t){var m=metaOf(t);return m.kat===k.id&&!m.skjult&&!m.rolle;}).sort(function(a,b){return (metaOf(a).orden||0)-(metaOf(b).orden||0);});
+    if(k.id==="protese"){var seen={};l=l.filter(function(t){var v=metaOf(t).valg[0];if(seen[v])return false;seen[v]=1;return true;});}
+    if(l.length)h+='<optgroup label="'+esc(k.navn)+'">'+l.map(function(t){return '<option value="tmpl:'+esc(t)+'">'+esc(ruleScopeLabel({scope:"tmpl:"+t}))+'</option>';}).join("")+'</optgroup>';});
+  return h;
 }
 // Categorize a work into a coarse type for the breakdown
 function workCategory(w){
@@ -2587,7 +2787,8 @@ function renderKunder(forPrint){
     h+='<div style="font-size:20px;font-weight:700;color:#1C2823;">Kunder</div>';
     h+='<button class="btn-sm" id="k-print" style="background:#fff;color:'+TEAL+';border:1px solid '+TEAL+';">&#128424;&#65038; Skriv ut</button>';
     h+='</div>';
-    h+='<div style="font-size:13px;color:'+MUTED+';margin-bottom:16px;">'+data.length+' tannleger \u00b7 '+orders.length+' ordrer totalt</div>';
+    h+='<div style="font-size:13px;color:'+MUTED+';margin-bottom:12px;">'+data.length+' tannleger \u00b7 '+orders.length+' ordrer totalt</div>';
+    h+='<input class="inp" id="k-filter" value="'+esc(_kunderFilter)+'" placeholder="Søk kunde …" autocomplete="off" style="margin-bottom:16px;">';
   } else {
     h+='<div class="kunder" style="color:#111;">';
     h+='<div style="display:flex;justify-content:space-between;align-items:baseline;border-bottom:2px solid #111;padding-bottom:8px;margin-bottom:10px;">';
@@ -2596,6 +2797,7 @@ function renderKunder(forPrint){
   }
   if(!data.length){ h+='<div style="font-size:15px;color:'+(forPrint?"#111":MUTED)+';padding:20px 0;">Ingen ordrer enn\u00e5.</div>'+(forPrint?'</div>':''); return h; }
   data.forEach(function(g){
+    if(!forPrint&&_kunderFilter.trim()&&(g.name+" "+(g.clinic||"")).toLowerCase().indexOf(_kunderFilter.trim().toLowerCase())<0)return;
     var d=g.last?dayDiff(g.last):null; // negative = days ago
     var ago=(d===null)?null:Math.abs(d);
     var activeLabel,activeColor;
@@ -2609,6 +2811,7 @@ function renderKunder(forPrint){
       h+='<div style="display:flex;justify-content:space-between;"><span style="font-size:14px;font-weight:700;">'+esc(g.name)+'</span><span style="font-size:12px;">'+g.count+' ordrer</span></div>';
       h+='<div style="font-size:11px;color:#444;">'+(g.clinic?esc(g.clinic)+" \u00b7 ":"")+esc(catStr)+'</div>';
       h+='<div style="font-size:11px;color:#444;">Sist mottatt: '+(g.last?fmtDate(g.last):"\u2013")+' ('+activeLabel+')'+(notes[g.name]?' \u00b7 Notat: '+esc(notes[g.name]):'')+'</div>';
+      (loadCustRules()[g.name]||[]).forEach(function(rule){h+='<div style="font-size:11px;color:#111;">\u2605 '+esc(ruleScopeLabel(rule))+': '+esc(rule.note)+'</div>';});
       h+='</div>';
     } else {
       h+='<div class="card-ivory" style="padding:14px;margin-bottom:10px;">';
@@ -2621,28 +2824,8 @@ function renderKunder(forPrint){
       h+='<div style="margin-top:8px;font-size:13px;color:#444;">'+esc(catStr)+'</div>';
       h+='<div style="margin-top:6px;font-size:12px;"><span style="color:'+activeColor+';font-weight:600;">\u25cf '+activeLabel+'</span><span style="color:'+MUTED+';"> \u00b7 sist mottatt '+(g.last?fmtDate(g.last):"\u2013")+(g.openCount?" \u00b7 "+g.openCount+" \u00e5pne":"")+'</span></div>';
       h+='<input class="inp" data-knote="'+esc(g.name)+'" value="'+esc(notes[g.name]||"")+'" placeholder="Notat om denne kunden \u2026" style="margin-top:10px;margin-bottom:0;font-size:14px;">';
-      // --- Customer rules (product -> auto note) ---
-      var rmap=loadCustRules(); var rlist=rmap[g.name]||[];
-      h+='<div style="margin-top:12px;border-top:1px dashed #E0D8C4;padding-top:10px;">';
-      h+='<div style="font-size:12px;font-weight:700;color:'+MUTED+';letter-spacing:.5px;margin-bottom:6px;">AUTOMATISKE MERKNADER (n\u00e5r produkt kommer inn)</div>';
-      if(rlist.length){
-        rlist.forEach(function(rule,ri){
-          h+='<div style="display:flex;align-items:center;gap:8px;font-size:12.5px;padding:4px 0;">';
-          h+='<span style="flex:1;"><b>'+esc(rule.template)+'</b> \u2192 '+esc(rule.note)+'</span>';
-          h+='<button class="btn-sm" data-crdel="'+esc(g.name)+'|'+ri+'" style="background:#fff;color:'+SIGNAL+';border:1px solid #E0D8C4;padding:3px 9px;">Slett</button>';
-          h+='</div>';
-        });
-      } else {
-        h+='<div style="font-size:12px;color:'+MUTED+';margin-bottom:4px;">Ingen regler enn\u00e5.</div>';
-      }
-      // add-rule row
-      var tmpls=(catalog.length?catalog:DEFAULT_TEMPLATES);
-      h+='<div style="display:flex;gap:6px;flex-wrap:wrap;margin-top:8px;align-items:center;">';
-      h+='<select class="inp" data-crtpl="'+esc(g.name)+'" style="flex:1;min-width:160px;margin-bottom:0;font-size:13px;"><option value="">\u2013 Velg produkt \u2013</option>'+tmpls.map(function(t){return '<option value="'+esc(t)+'">'+esc(t)+'</option>';}).join("")+'</select>';
-      h+='<input class="inp" data-crnote="'+esc(g.name)+'" placeholder="Merknad som settes inn" style="flex:1;min-width:160px;margin-bottom:0;font-size:13px;">';
-      h+='<button class="btn-sm" data-cradd="'+esc(g.name)+'" style="background:#fff;color:'+TEAL+';border:1px solid '+TEAL+';padding:8px 12px;">+ Legg til</button>';
-      h+='</div>';
-      h+='</div>';
+      var rlist=loadCustRules()[g.name]||[];
+      if(rlist.length){h+='<div style="margin-top:10px;border-top:1px dashed #E0D8C4;padding-top:8px;"><div style="font-size:12px;font-weight:700;color:'+MUTED+';letter-spacing:.5px;margin-bottom:4px;">KUNDE\u00d8NSKER (redigeres under \u2699 \u2192 Tannleger)</div>'+rlist.map(function(rule){return '<div style="font-size:12.5px;padding:2px 0;">\u2605 <b>'+esc(ruleScopeLabel(rule))+'</b> \u2192 '+esc(rule.note)+'</div>';}).join("")+'</div>';}
       h+='</div>';
     }
   });
@@ -2655,8 +2838,8 @@ function printKunder(){
   _pk.innerHTML='<div class="kunder-wrap">'+renderKunder(true)+'</div>';
   window.print();
 }
-function bindKundeCards(scope){
-  scope=scope||document;
+function bindKundeCards(scope,after){
+  scope=scope||document;after=after||function(){};
   // Add rule
   scope.querySelectorAll("[data-cradd]").forEach(function(btn){
     btn.onclick=function(){
@@ -2664,11 +2847,11 @@ function bindKundeCards(scope){
       var tplSel=scope.querySelector('[data-crtpl="'+CSS.escape(name)+'"]');
       var noteInp=scope.querySelector('[data-crnote="'+CSS.escape(name)+'"]');
       var tpl=tplSel?tplSel.value:""; var note=noteInp?(noteInp.value||"").trim():"";
-      if(!tpl){alert("Velg et produkt f\u00f8rst.");return;}
-      if(!note){alert("Skriv inn en merknad.");return;}
+      if(!tpl){alert("Velg hva \u00f8nsket gjelder for.");return;}
+      if(!note){alert("Skriv inn \u00f8nsket.");return;}
       var r=loadCustRules(); if(!r[name])r[name]=[];
-      r[name].push({template:tpl, note:note}); saveCustRules();
-      mountKunder();
+      r[name].push({scope:tpl, note:note}); saveCustRules();
+      after();
     };
   });
   // Delete rule
@@ -2676,7 +2859,7 @@ function bindKundeCards(scope){
     btn.onclick=function(){
       var v=btn.getAttribute("data-crdel"); var parts=v.split("|"); var name=parts[0]; var idx=+parts[1];
       var r=loadCustRules(); if(r[name]){ r[name].splice(idx,1); if(!r[name].length)delete r[name]; saveCustRules(); }
-      mountKunder();
+      after();
     };
   });
 }
@@ -2731,10 +2914,10 @@ function mountKunder(){
   if(_kunderTab==="kunder"){
     body.innerHTML=renderKunder(false);
     var pb=document.getElementById("k-print"); if(pb)pb.onclick=printKunder;
+    var kf=document.getElementById("k-filter"); if(kf)kf.onchange=function(){_kunderFilter=kf.value;mountKunder();};
     body.querySelectorAll("[data-knote]").forEach(function(inp){
       inp.onchange=function(){ var n=loadKunderNotes(); var key=inp.getAttribute("data-knote"); var v=inp.value.trim(); if(v)n[key]=v; else delete n[key]; saveKunderNotes(); };
     });
-    bindKundeCards(body);
   } else {
     body.innerHTML=statistikkHtml();
   }
@@ -2787,7 +2970,7 @@ function renderDagsorden(){
     else if(na&&!na.date)note=(isStaged(o)&&na.label?"Neste: "+na.label+" – ":"")+"dato mangler";
     return {o:o,a:fa&&fa.asap?fa:null,note:note};});
   function card(e){
-    var o=e.o,fa=e.a,lbl=e.note!=null?"":entryLabel(e);
+    var o=e.o,fa=e.a,lbl=(e.note!=null||e.late)?"":entryLabel(e);
     var who=esc(o.patientInitials||"?")+(o.patientNumber?" \u00b7 "+esc(o.patientNumber):"");
     var dent=esc(o.dentist||"")+(o.practice?" \u00b7 "+esc(o.practice):"");
     var st=orderStatus(o);
@@ -2801,6 +2984,7 @@ function renderDagsorden(){
       +(lbl?'<div class="mono" style="font-size:12px;font-weight:700;letter-spacing:1px;color:'+NAVY+';margin-top:4px;text-transform:uppercase;">'+esc(lbl)+'</div>':'')
       +(e.note?'<div class="mono" style="font-size:13px;font-weight:600;color:'+SIGNAL+';margin-top:4px;">'+esc(e.note)+'</div>':'')
       +(fa&&fa.asap?'<div class="mono" style="font-size:14px;font-weight:600;color:'+SIGNAL+';margin-top:4px;">Snarest</div>':(fa&&fa.time?'<div class="mono" style="font-size:14px;font-weight:600;color:'+TEAL+';margin-top:4px;">kl. '+esc(fa.time)+'</div>':''))
+      +(e.late?'<div class="mono" style="font-size:13px;font-weight:600;color:'+SIGNAL+';margin-top:4px;">'+esc((entryLabel(e)?entryLabel(e)+" · ":"")+"termin "+fmtDate(fa.date))+'</div>':'')
       +'</button>'+qdoneHtml(o)+'</div>'+(e.note!=null?stagePanelHtml(o,"card"):'')+'</div>';
   }
   var wkNo=isoWeek(wr.mon);
@@ -2840,6 +3024,7 @@ function renderDagsorden(){
   var _pr=document.getElementById("dg-print"); if(_pr)_pr.onclick=function(){printWeekList(_dagsordenWeek);};
   box.querySelectorAll("[data-done]").forEach(function(b){b.onclick=function(e){e.stopPropagation();toggleQuickDone(b.getAttribute("data-done"));renderDagsorden();};});
   bindStagePanel(box,function(){renderDagsorden();});
+  box.querySelectorAll("[data-lev]").forEach(function(b){b.onclick=function(e){e.stopPropagation();var p=b.getAttribute("data-lev").split("|");toggleLevert(p[0],+p[1]);renderDagsorden();};});
   box.querySelectorAll("[data-open]").forEach(function(b){
     b.onclick=function(){var id=b.getAttribute("data-open");var o=orders.filter(function(x){return x.id===id;})[0];if(o){detailOrder=o;renderDetail();showScreen("detail");}};
   });
@@ -2916,7 +3101,9 @@ function renderDetail(){
     var _dpo=document.getElementById("d-print-orig"); if(_dpo)_dpo.onclick=function(){ printOriginalsPdf(o).then(function(ok){ if(!ok) printOriginalsCss(o); }).catch(function(){ printOriginalsCss(o); }); };
   });
   var dlink=document.getElementById("d-link");if(dlink)dlink.onclick=function(){openLinkPicker(o);};
-  document.getElementById("d-edit").onclick=function(){form=Object.assign(emptyForm(),{kind:o.kind||"avtrykk",disinfected:!!o.disinfected,sentDate:o.sentDate||"",receivedDate:o.receivedDate||today(),receivedTime:o.receivedTime||nowTime(),appointments:(o.appointments&&o.appointments.length)?o.appointments:[{date:"",time:"",label:"",final:true}],dentist:o.dentist||"",practice:o.practice||"",patientInitials:o.patientInitials||"",patientNumber:o.patientNumber||"",gruppe:o.gruppe||"",alder:o.alder||"",kjonn:o.kjonn||"",antallAvtrykk:o.antallAvtrykk||"",antallModeller:o.antallModeller||"",antallIndeks:o.antallIndeks||"",works:(o.works&&o.works.length)?o.works:[],remarks:o.remarks||"",teeth:o.teeth||[],shade:o.shade||"",klaring:o.klaring||"",autoKlaring:detectKlaring(o),linkedOrders:o.linkedOrders||[],_patientFullName:o._patientFullName||"",_dentistRaw:o._dentistRaw||""});editingId=o.id;reviewRelated=[];reviewUpdateCand=null;openReview();};
+  document.getElementById("d-edit").onclick=function(){
+    // Rediger arbeider på en KOPI av ordren: endringer (også ved «Avbryt») rører aldri den lagrede ordren før «Lagre»
+    (function(o){form=Object.assign(emptyForm(),{kind:o.kind||"avtrykk",disinfected:!!o.disinfected,sentDate:o.sentDate||"",receivedDate:o.receivedDate||today(),receivedTime:o.receivedTime||nowTime(),appointments:(o.appointments&&o.appointments.length)?o.appointments:[{date:"",time:"",label:"",final:true}],dentist:o.dentist||"",practice:o.practice||"",patientInitials:o.patientInitials||"",patientNumber:o.patientNumber||"",gruppe:o.gruppe||"",alder:o.alder||"",kjonn:o.kjonn||"",antallAvtrykk:o.antallAvtrykk||"",antallModeller:o.antallModeller||"",antallIndeks:o.antallIndeks||"",works:(o.works&&o.works.length)?o.works:[],remarks:o.remarks||"",teeth:o.teeth||[],shade:o.shade||"",klaring:o.klaring||"",autoKlaring:detectKlaring(o),linkedOrders:o.linkedOrders||[],wishes:Array.isArray(o.wishes)?o.wishes:null,_patientFullName:o._patientFullName||"",_dentistRaw:o._dentistRaw||""});editingId=o.id;reviewRelated=[];reviewUpdateCand=null;openReview();})(JSON.parse(JSON.stringify(o)));};
   document.getElementById("d-del").onclick=function(){confirm2("Vil du slette ordre "+o.id+"?","Ja, slett",function(){orders=orders.filter(function(x){return x.id!==o.id;});saveOrders();updateNavCount();renderList();showScreen("list");});};
   document.querySelectorAll("[data-no]").forEach(function(b){b.onclick=function(){var lk=orders.filter(function(x){return x.id===b.getAttribute("data-no");})[0];if(lk){detailOrder=lk;renderDetail();}};});
 }
@@ -2930,7 +3117,7 @@ var _prodOpen={}, _newProdKat="krone"; // Produkter: åpne hovedkategorier, kate
 function _lbl(txt,inner,flex){return '<label style="flex:'+flex+';display:flex;flex-direction:column;gap:3px;min-width:0;"><span class="mono" style="font-size:10px;letter-spacing:1.2px;color:'+MUTED+';text-transform:uppercase;">'+esc(txt)+'</span>'+inner+'</label>';}
 var _apiOpen=false; // API key section collapsed/discreet by default
 function renderDentistAdmin(){
-  var h='<p style="font-size:14px;color:'+MUTED+';margin-bottom:12px;">Rediger tannleger, varianter og klinikktilknytning. Velg «Ingen klinikk» for tannleger uten fast klinikk.</p>';
+  var h='<p style="font-size:14px;color:'+MUTED+';margin-bottom:12px;">Rediger tannleger, varianter, klinikktilknytning og kunde\u00f8nsker. Velg «Ingen klinikk» for tannleger uten fast klinikk.</p>';
   if(_dadminEditIdx!==null){
     var ed=(_dadminEditIdx===-1)?{full:"",variants:[],clinicMode:"none",clinic:"",clinics:[],hints:{}}:DREG[_dadminEditIdx];
     h+='<div style="border:1px solid #E0D8C4;border-radius:12px;padding:14px;margin-bottom:14px;background:#FCFBF7;">';
@@ -2958,6 +3145,14 @@ function renderDentistAdmin(){
     var lines=(ed.clinics||[]).map(function(cl){var hs=(ed.hints&&ed.hints[cl])?ed.hints[cl].join(","):"";return cl+(hs?" ("+hs+")":"");});
     h+='<textarea class="inp" id="da-clinics" rows="3" placeholder="Odontia Varna Tannlegesenter (varna,odontia)">'+esc(lines.join("\n"))+'</textarea>';
     h+='</div>';
+    // Kundeønsker for denne tannlegen (skrives på arbeidsseddelen når arbeidet passer)
+    h+='<div style="margin-top:14px;border-top:1px dashed #E0D8C4;padding-top:12px;"><div style="font-size:13px;font-weight:700;color:#15233A;margin-bottom:2px;">Kunde\u00f8nsker</div><div style="font-size:12px;color:'+MUTED+';margin-bottom:8px;">Faste \u00f8nsker som skrives p\u00e5 arbeidsseddelen n\u00e5r arbeidet passer \u2013 f.eks. \u00abstramme kontaktpunkter\u00bb for kroner.</div>';
+    if(_dadminEditIdx===-1)h+='<div style="font-size:13px;color:'+MUTED+';">Lagre tannlegen f\u00f8rst \u2013 deretter kan \u00f8nsker legges til.</div>';
+    else{var _wl=loadCustRules()[ed.full]||[];
+      _wl.forEach(function(rule,ri){h+='<div style="display:flex;align-items:center;gap:8px;font-size:14px;padding:6px 0;border-bottom:1px solid #F0EBDD;"><span style="flex:1;"><b>'+esc(ruleScopeLabel(rule))+'</b> \u2192 '+esc(rule.note)+'</span><button class="btn-sm" data-crdel="'+esc(ed.full)+'|'+ri+'" style="background:#fff;color:'+SIGNAL+';border:1px solid #E0D8C4;padding:5px 10px;">Slett</button></div>';});
+      if(!_wl.length)h+='<div style="font-size:13px;color:'+MUTED+';margin-bottom:4px;">Ingen \u00f8nsker registrert.</div>';
+      h+='<div style="display:flex;gap:6px;flex-wrap:wrap;margin-top:10px;align-items:center;"><select class="inp" data-crtpl="'+esc(ed.full)+'" style="flex:1;min-width:170px;margin-bottom:0;font-size:14px;"><option value="">\u2013 Gjelder for \u2026 \u2013</option>'+scopeOptionsHtml()+'</select><input class="inp" data-crnote="'+esc(ed.full)+'" placeholder="\u00d8nske, f.eks. stramme kontaktpunkter" style="flex:2;min-width:200px;margin-bottom:0;font-size:14px;"><button class="btn-sm" data-cradd="'+esc(ed.full)+'" style="background:#fff;color:'+TEAL+';border:1px solid '+TEAL+';padding:9px 12px;">+ Legg til</button></div>';}
+    h+='</div>';
     h+='<datalist id="da-cliniclist">'+ALL_CLINICS.map(function(cl){return '<option value="'+esc(cl)+'">';}).join("")+'</datalist>';
     h+='<div style="display:flex;gap:8px;margin-top:8px;">';
     h+='<button class="btn btn-teal" id="da-save" style="flex:1;padding:11px 0;font-size:14px;">Lagre</button>';
@@ -2968,6 +3163,7 @@ function renderDentistAdmin(){
     DREG.slice().sort(function(a,b){return a.full.localeCompare(b.full);}).forEach(function(e){
       var realIdx=DREG.indexOf(e);
       var sub=e.clinicMode==="fixed"?esc(e.clinic||""):(e.clinicMode==="multi"?(e.clinics||[]).length+" klinikker":"Ingen klinikk");
+      var _nw=(loadCustRules()[e.full]||[]).length;if(_nw)sub+=' \u00b7 <span style="color:#9A6A14;font-weight:600;">\u2605 '+_nw+' \u00f8nske'+(_nw>1?'r':'')+'</span>';
       h+='<div style="display:flex;align-items:center;gap:8px;border:1px solid #EAE3D2;border-radius:11px;padding:10px 12px;margin-bottom:7px;">';
       h+='<div style="flex:1;"><div style="font-weight:500;color:#15233A;">'+esc(e.full)+'</div><div style="font-size:12px;color:'+MUTED+';">'+sub+'</div></div>';
       h+='<button class="btn-sm" data-daedit="'+realIdx+'" style="background:#fff;color:'+TEAL+';border:1px solid #E0D8C4;">Rediger</button>';
@@ -2980,9 +3176,10 @@ function renderDentistAdmin(){
   return h;
 }
 function bindDentistAdmin(){
+  bindKundeCards(document.getElementById("settings-page"),function(){renderSettings();});
   var nb=document.getElementById("da-new"); if(nb)nb.onclick=function(){_dadminEditIdx=-1;renderSettings();};
   document.querySelectorAll("[data-daedit]").forEach(function(b){b.onclick=function(){_dadminEditIdx=+b.getAttribute("data-daedit");renderSettings();};});
-  document.querySelectorAll("[data-dadel]").forEach(function(b){b.onclick=function(){var i=+b.getAttribute("data-dadel");confirm2("Slette "+DREG[i].full+"?","Slett",function(){DREG.splice(i,1);saveDentistRegistry();renderSettings();});};});
+  document.querySelectorAll("[data-dadel]").forEach(function(b){b.onclick=function(){var i=+b.getAttribute("data-dadel");confirm2("Slette "+DREG[i].full+"?","Slett",function(){var _r=loadCustRules();if(_r[DREG[i].full]){delete _r[DREG[i].full];saveCustRules();}DREG.splice(i,1);saveDentistRegistry();renderSettings();});};});
   var rb=document.getElementById("da-reset"); if(rb)rb.onclick=function(){confirm2("Tilbakestille hele tannlegelisten til standard?","Ja, tilbakestill",function(){DREG=seedDentistRegistry();saveDentistRegistry();renderSettings();});};
   var modeSel=document.getElementById("da-mode");
   if(modeSel)modeSel.onchange=function(){
@@ -3017,7 +3214,10 @@ function bindDentistAdmin(){
         else{entry.clinics.push(line);}
       });
     }
-    if(_dadminEditIdx===-1)DREG.push(entry); else DREG[_dadminEditIdx]=entry;
+    if(_dadminEditIdx===-1)DREG.push(entry); else{
+      // nytt navn: ønskene følger med
+      var _old=DREG[_dadminEditIdx].full;if(_old&&_old!==full){var _r=loadCustRules();if(_r[_old]){_r[full]=(_r[full]||[]).concat(_r[_old]);delete _r[_old];saveCustRules();}}
+      DREG[_dadminEditIdx]=entry;}
     _dadminEditIdx=null;saveDentistRegistry();renderSettings();
   };
 }
@@ -3033,7 +3233,7 @@ function renderSettings(){
   if(_settingsTab==="produkter"){
   h+='<div class="disp" style="font-size:18px;font-weight:600;color:'+TEAL+';margin-bottom:4px;">Produktkatalog</div>';
   h+='<p style="font-size:14px;color:'+MUTED+';margin-bottom:16px;">Bruk <span class="mono">{x}</span> for tannnummer og <span class="mono">{y}</span> for kjeve. Arbeidstrinnene skrives ut p\u00e5 venstre halvdel av seddelen (MDR) med signatur- og datolinjer; tomt felt = ingen trinn. Trinnet <span class="mono">Gips</span> byttes automatisk til <span class="mono">3D-modell</span> ved scan og sl\u00f8yfes ved modellfri. <span class="mono">Sluttkontroll</span> legges ALLTID automatisk til som siste trinn.</p>';
-  h+='<p style="font-size:14px;color:'+MUTED+';margin:-8px 0 16px;">Hvert produkt hører til en <b>hovedkategori</b> og har ett valg per rad (f.eks. Implantat: Konstruksjon · Materiale · Feste). Valgene blir knappene i kontrollen etter avlesning. «–» betyr standard/ingen. Skjulte produkter beholdes for gamle ordrer, men vises ikke som valg.</p>';
+  h+='<p style="font-size:14px;color:'+MUTED+';margin:-8px 0 16px;">Hvert produkt hører til en <b>hovedkategori</b> og har ett valg per rad (f.eks. Implantatkrone: Materiale · Feste). Valgene blir knappene i kontrollen etter avlesning. «–» betyr standard/ingen. Skjulte produkter beholdes for gamle ordrer, men vises ikke som valg.</p>';
   var _nk=_newProdKat||"krone",_nkd=katById(_nk).dims;
   h+='<div class="card-ivory"><div class="disp" style="font-size:14px;font-weight:600;color:'+SIGNAL+';margin-bottom:8px;">NYTT PRODUKT</div>'
     +'<input class="inp" id="s-newtmpl" placeholder="Utskriftstekst, f.eks. Teleskopkrone {x}"><div id="s-preview" class="mono" style="font-size:12px;color:'+TEAL+';margin-bottom:8px;display:none;"></div>'
@@ -3190,9 +3390,9 @@ function buildLearningLog(includeAll){
 orders=loadOrders();catalog=loadCatalog();WORKSTEPS=loadWorkSteps();migrateCatalogV2();
 // Retter allerede lagrede ordrer: Vitallium-«Bittvoll» → «Skjelettprøve m/ bittvoll», trinnene i riktig rekkefølge
 (function(){var ch=false;orders.forEach(function(o){if(o.status!=="Ferdig"&&normStageAppts(o.works,o.appointments))ch=true;});if(ch)saveOrders();})();
-updateNavCount();
+updateNavCount();renderFridayBackup();
 migrateImagesToIdb();
-document.querySelectorAll(".nav-btn").forEach(function(b){b.onclick=function(){var n=b.getAttribute("data-nav");setError("");if(n==="list")renderList();if(n==="dagsorden")renderDagsorden();showScreen(n);};});
+document.querySelectorAll(".nav-btn").forEach(function(b){b.onclick=function(){var n=b.getAttribute("data-nav");setError("");if(n==="list")renderList();if(n==="pagaende")renderPagaende();if(n==="dagsorden")renderDagsorden();showScreen(n);};});
 document.getElementById("btn-settings").onclick=function(){setError("");renderSettings();showScreen("settings");};
 document.getElementById("file-input").onchange=async function(e){
   setError("");var files=Array.from(e.target.files||[]).slice(0,3);if(!files.length)return;
@@ -3276,16 +3476,22 @@ document.getElementById("import-input").onchange=function(e){
     if(Array.isArray(imp)){impOrders=imp;}                       // old format: plain array, no images
     else if(imp&&Array.isArray(imp.orders)){impOrders=imp.orders;impImages=imp.images||null;}  // v2 format with images
     else throw new Error("Ugyldig format");
+    var _wasEmpty=orders.length===0; // tomt nettbrett = gjenoppretting: innstillingene i kopien gjelder
     var merged=orders.slice();var added=0;
     impOrders.forEach(function(o){if(o.id&&!merged.some(function(x){return x.id===o.id;})){merged.push(o);added++;}});
     merged.sort(function(a,b){return(b.seq||0)-(a.seq||0);});
     orders=merged;saveOrders();
+    // Innstillinger fra kopien legges bare inn der dette nettbrettet ikke har egne (nytt nettbrett = alt tilbake)
+    var setN=0;if(imp&&imp.settings&&typeof imp.settings==="object"){var fresh=_wasEmpty;
+      Object.keys(imp.settings).forEach(function(k){if(BACKUP_KEYS.indexOf(k)<0)return;var cur=ST_get(k);
+        if(cur==null||(fresh&&k!==LEVKEY)||((k===CRULESKEY||k===NKEY)&&(cur==="{}"||cur===""))){ST_set(k,imp.settings[k]);setN++;}});}
     // Restore photos under their original keys (only if not already present)
     var imgCount=0,imgFail=0;
     var ikeys=impImages?Object.keys(impImages):[];
     ikeys.reduce(function(pr,k){return pr.then(function(){return imgGet(k).then(function(ex){if(ex!=null){imgCount++;return;}return imgSet(k,impImages[k]).then(function(ok){if(ok)imgCount++;else imgFail++;});});});},Promise.resolve()).then(function(){
       markBackupDone();updateNavCount();renderList();
-      alert(added+" ordre(r) importert"+(imgCount?" med "+imgCount+" bilde(r)":"")+". Totalt: "+orders.length+"."+(imgFail?" ⚠ "+imgFail+" bilde(r) fikk ikke plass – lagringen er full.":""));
+      alert(added+" ordre(r) importert"+(imgCount?" med "+imgCount+" bilde(r)":"")+". Totalt: "+orders.length+"."+(imgFail?" ⚠ "+imgFail+" bilde(r) fikk ikke plass – lagringen er full.":"")+(setN?" Innstillinger (register, produkter, kundeønsker) er hentet fra kopien.":""));
+      if(setN)location.reload();
     });
   }catch(er){alert("Import feilet: "+er.message);}});this.value="";
 };
